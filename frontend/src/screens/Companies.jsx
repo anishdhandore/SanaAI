@@ -384,6 +384,7 @@ export default function Companies() {
       tier: c.tier, scrape_interval_minutes: c.scrape_interval_minutes ?? '',
       wait_for_selector: c.wait_for_selector || '', max_pages: c.max_pages ?? 5,
       h1b_slug: c.h1b_slug || '', active: c.active,
+      industry: c.industry || '',
   })
   // 1130 is the width at which every column fits; each lower threshold is that minus columns
   // already dropped. Below the last, Health also gives up 40px of its minimum, keeping ~50px slack at 1024.
@@ -644,6 +645,7 @@ function Drawer({ state, setState, onClose, resumes, personaPopulated, onSave, o
       wait_for_selector: draft.wait_for_selector || null,
       max_pages: Math.min(20, Math.max(1, parseInt(draft.max_pages) || 5)),
       h1b_slug: draft.h1b_slug || null,
+      industry: draft.industry.trim() || null,
     }
     // wait for the PATCH; only close on success, otherwise say so and keep the edit
     setSaving(true)
@@ -698,6 +700,11 @@ function Drawer({ state, setState, onClose, resumes, personaPopulated, onSave, o
             <span style={fieldLabel}>Also known as</span>
             <Input value={draft.aliases} onChange={(v) => set({ aliases: v })} placeholder="Alt names, comma-separated" ariaLabel="Also known as" />
             <Helper size="xs">Postings under these names are matched to this company.</Helper>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={fieldLabel}>Industry</span>
+            <Input value={draft.industry} onChange={(v) => set({ industry: v })} placeholder="e.g. Semiconductors" ariaLabel="Industry" />
+            <Helper size="xs">Used by the Industry filter on the Jobs screen.</Helper>
           </div>
           <UrlEditor urls={draft.scrape_urls} onChange={(u) => set({ scrape_urls: u })} />
         </div>
@@ -804,6 +811,7 @@ function AddModal({ onClose, resumes, personaPopulated, onCreated, pushToast }) 
   const [url, setUrl] = useState('')
   const [name, setName] = useState('')
   const [aliases, setAliases] = useState('')
+  const [industry, setIndustry] = useState('')
   const [tier, setTier] = useState(2)
   const [interval, setIntervalV] = useState('')
   const [selected, setSelected] = useState([])
@@ -827,6 +835,7 @@ function AddModal({ onClose, resumes, personaPopulated, onCreated, pushToast }) 
       await api.post('/companies', {
         name: name.trim(),
         aliases: aliases.split(',').map((s) => s.trim()).filter(Boolean),
+        industry: industry.trim() || null,
         scrape_urls: url.trim() ? [url.trim()] : [],
         tier, scrape_interval_minutes: interval === '' ? null : parseInt(interval) || null,
         selected_resume_ids: selected, auto_scoring_depth: depth,
@@ -864,6 +873,10 @@ function AddModal({ onClose, resumes, personaPopulated, onCreated, pushToast }) 
               <Label>Aliases</Label>
               <Input value={aliases} onChange={setAliases} placeholder="Alt names, comma-separated" ariaLabel="Aliases" />
             </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <Label>Industry</Label>
+            <Input value={industry} onChange={setIndustry} placeholder="e.g. Semiconductors" ariaLabel="Industry" />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>

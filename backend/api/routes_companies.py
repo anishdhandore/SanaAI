@@ -79,6 +79,7 @@ class CompanyCreate(BaseModel):
     max_pages: int = 5
     h1b_slug: Optional[str] = None
     notes: Optional[str] = None
+    industry: Optional[str] = None
     auto_scoring_depth: str = "off"
     aliases: List[str] = []
 
@@ -283,6 +284,7 @@ def create_company(data: CompanyCreate, background_tasks: BackgroundTasks, db: S
         wait_for_selector=data.wait_for_selector,
         max_pages=data.max_pages,
         notes=data.notes,
+        industry=(data.industry or "").strip() or None,
         aliases=[a.strip() for a in data.aliases if a and a.strip()],
         auto_scoring_depth=data.auto_scoring_depth,
         active=True,
@@ -340,6 +342,7 @@ def update_company(company_id: str, updates: dict, background_tasks: BackgroundT
         "playwright_enabled", "jobspy_search_term", "scrape_interval_minutes",
         "title_include_expr", "title_exclude_keywords",
         "wait_for_selector", "max_pages", "h1b_slug", "notes", "aliases", "auto_scoring_depth",
+        "industry",
     }
     if "selected_resume_ids" in updates:
         try:
@@ -818,4 +821,5 @@ def _company_to_dict(c: Company, application_count: int = 0, h1b=None,
         "h1b_last_checked": h1b.fetched_at.isoformat() if (h1b and h1b.fetched_at) else None,
         "last_scraped_at": c.last_scraped_at.isoformat() if c.last_scraped_at else None,
         "notes": c.notes,
+        "industry": c.industry,
     }

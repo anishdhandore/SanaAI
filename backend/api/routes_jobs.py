@@ -119,6 +119,8 @@ def list_jobs(
     title_search: Optional[str] = None,
     min_salary: Optional[int] = None,
     max_salary: Optional[int] = None,
+    industry: Optional[str] = None,
+    role: Optional[str] = None,
     sort_by: Optional[str] = Query("date", pattern="^(date|score|salary|company)$"),
     # ge=0: without a lower bound a negative limit reaches Postgres as LIMIT -5,
     # which is a DataError the id handler then reports as a 500 (R4-T1-07).
@@ -182,6 +184,9 @@ def list_jobs(
         q = q.filter(or_(named, Job.apply_ats.is_(None)) if "none" in vals else named)
     if needs_account is not None:
         q = q.filter(Job.needs_account.is_(needs_account))
+    for clause in (_industry_clause(db, industry), _role_clause(role)):
+        if clause is not None:
+            q = q.filter(clause)
 
     total = q.count()
 
@@ -345,6 +350,81 @@ def _open_state_clause(open_state):
     return None
 
 
+# The Jobs → Job title menu: each group matches a title containing any of its words
+# (case-insensitive). Words of 3 letters or fewer ("ai", "api", "sre") must stand
+# alone, so "api" does not match "Capital". Keys are what the `role` param carries.
+ROLE_GROUPS = {
+    "software": ("Software engineer", ["software", "swe", "developer", "programmer"]),
+    "backend": ("Backend", ["backend", "back end", "server side", "api", "distributed systems"]),
+    "frontend": ("Frontend", ["frontend", "front end", "ui", "web developer", "web engineer"]),
+    "fullstack": ("Full stack", ["full stack", "fullstack"]),
+    "ai_ml": ("AI / ML", ["ai", "ml", "machine learning", "artificial intelligence", "deep learning",
+                          "llm", "genai", "applied scientist", "research scientist", "nlp", "computer vision"]),
+    "data": ("Data", ["data engineer", "data scientist", "data science", "data analyst", "analytics", "data platform"]),
+    "cloud_devops": ("Cloud / DevOps / SRE", ["devops", "site reliability", "sre", "cloud", "infrastructure", "platform engineer"]),
+    "mobile": ("Mobile", ["mobile", "ios", "android"]),
+    "security": ("Security", ["security", "cyber"]),
+    "embedded": ("Embedded / Hardware", ["embedded", "firmware", "hardware", "asic", "fpga", "silicon"]),
+    "qa": ("QA / Test", ["qa", "quality engineer", "test engineer", "sdet", "test automation"]),
+    "product": ("Product / Program manager", ["product manager", "program manager", "technical program"]),
+    "new_grad": ("New grad / Entry level", ["new grad", "university grad", "entry level", "early career", "graduate", "junior"]),
+}
+
+# characters treated as spaces when matching titles ("AI/ML", "Back-End", "(SRE)")
+_TITLE_SEPARATORS = "/-,()|:&_."
+
+
+def _norm_title():
+    """' ' + lower(title) + ' ' with separators turned to spaces, as a SQL expression."""
+    from sqlalchemy import literal
+    expr = func.lower(Job.title)
+    for ch in _TITLE_SEPARATORS:
+        expr = func.replace(expr, ch, " ")
+    return literal(" ") + expr + literal(" ")
+
+
+def _role_clause(role):
+    """`software,ai_ml` (comma list of ROLE_GROUPS keys) as one OR filter on the title, or None."""
+    words = []
+    for key in (role or "").split(","):
+        group = ROLE_GROUPS.get(key.strip())
+        if group:
+            words.extend(group[1])
+    if not words:
+        return None
+    title = _norm_title()
+    return or_(*[title.like(f"% {w} %" if len(w) <= 3 else f"%{w}%") for w in words])
+
+
+def _industry_names(session, industry):
+    """Lower-cased names and aliases of tracked companies whose industry is in the comma list."""
+    from backend.models.db import Company
+    vals = {v.strip() for v in (industry or "").split(",") if v.strip()}
+    rows = session.query(Company).filter(Company.industry.isnot(None), Company.industry != "").all()
+    picked, labelled = set(), set()
+    for co in rows:
+        names = {co.name.lower(), *[(a or "").lower() for a in (co.aliases or []) if a]}
+        labelled |= names
+        if co.industry in vals:
+            picked |= names
+    return vals, picked, labelled
+
+
+def _industry_clause(session, industry):
+    """Jobs whose company is tracked under one of these industries (comma list), or None.
+    `none` picks jobs from companies with no industry, tracked or not."""
+    if not industry:
+        return None
+    vals, picked, labelled = _industry_names(session, industry)
+    if not vals:
+        return None
+    co = func.lower(Job.company)
+    parts = [co.in_(picked)] if vals - {"none"} else []
+    if "none" in vals:
+        parts.append(or_(Job.company.is_(None), ~co.in_(labelled)))
+    return or_(*parts) if len(parts) > 1 else parts[0]
+
+
 def _link_kind_clause(link_kind):
     """`direct`, `board`, `easy_apply` (comma list) as a filter, or None (scraper/_shared/link_kinds.py)."""
     vals = [v.strip() for v in (link_kind or "").split(",") if v.strip()]
@@ -354,8 +434,12 @@ def _link_kind_clause(link_kind):
 def _apply_common_filters(q, status=None, company=None, source=None, h1b_verdict=None,
                           min_score=None, saved=None, title_search=None, remote=None,
                           min_salary=None, max_salary=None, search_id=None,
-                          location=None, arrangement=None, link_kind=None, open_state=None):
+                          location=None, arrangement=None, link_kind=None, open_state=None,
+                          industry=None, role=None):
     """Apply shared filter logic for job list and filter-list endpoints."""
+    for clause in (_industry_clause(q.session, industry), _role_clause(role)):
+        if clause is not None:
+            q = q.filter(clause)
     clause = _link_kind_clause(link_kind)
     if clause is not None:
         q = q.filter(clause)
@@ -562,6 +646,8 @@ def job_facets(
     min_salary: Optional[int] = None,
     max_salary: Optional[int] = None,
     search_id: Optional[str] = None,
+    industry: Optional[str] = None,
+    role: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
     """Every filter menu's options and counts in one answer, so the feed's menus
@@ -587,7 +673,8 @@ def job_facets(
     expanded = _expand_company_filter(db, company)
     base = dict(status=status, company=expanded, source=source, h1b_verdict=h1b_verdict,
                 min_score=min_score, saved=saved, title_search=title_search, remote=remote, location=location, arrangement=arrangement, link_kind=link_kind, open_state=open_state,
-                min_salary=min_salary, max_salary=max_salary, search_id=search_id)
+                min_salary=min_salary, max_salary=max_salary, search_id=search_id,
+                industry=industry, role=role)
 
     def _counts(col, drop):
         """(value, count) rows for one column with that column's own filter lifted."""
@@ -746,7 +833,38 @@ def job_facets(
         score_bands.append({"name": str(n),
                             "count": int(q.filter(Job.best_cv_score >= float(n)).scalar() or 0)})
 
+    # industries — the company counts with the industry filter lifted, summed per
+    # company industry; jobs from untracked or unlabelled companies land in "none"
+    ind_kw = dict(base)
+    ind_kw["industry"] = None
+    ind_rows = _apply_common_filters(
+        db.query(Job.company, func.count(Job.id)).filter(Job.company.isnot(None), Job.company != ""),
+        **ind_kw).group_by(Job.company).all()
+    ind_agg: dict[str, int] = {}
+    for name, cnt in ind_rows:
+        co = lookup.get((name or "").lower())
+        key = (co.industry if co is not None and co.industry else "none")
+        ind_agg[key] = ind_agg.get(key, 0) + cnt
+    from backend.models.db import Company
+    for (ind,) in db.query(Company.industry).filter(Company.industry.isnot(None), Company.industry != "").distinct():
+        ind_agg.setdefault(ind, 0)
+    for picked in _picked(industry):
+        ind_agg.setdefault(picked, 0)
+    industries = [{"name": n, "count": c}
+                  for n, c in sorted(ind_agg.items(), key=lambda x: (x[0] == "none", -x[1], x[0].lower()))]
+
+    # job title groups — each counted with the role filter lifted
+    role_kw = dict(base)
+    role_kw["role"] = None
+    roles = []
+    for key, (label, _words) in ROLE_GROUPS.items():
+        q = _apply_common_filters(db.query(func.count(Job.id)), **role_kw)
+        roles.append({"name": key, "label": label,
+                      "count": int(q.filter(_role_clause(key)).scalar() or 0)})
+
     return {
+        "industries": industries,
+        "roles": roles,
         "companies": companies,
         "sources": sources,
         "h1b_verdicts": verdicts,
