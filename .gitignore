@@ -149,7 +149,7 @@ docs/*
 !docs/logo.png
 !docs/screenshot-light.png
 !docs/screenshot-dark.png
-!docs/demo.gif
+!docs/autofill-demo.gif
 !docs/demo-src/
 !docs/social-preview.png
 !docs/GETTING-STARTED.md

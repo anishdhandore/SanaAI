@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="From a 94-scored job in SanaAI to a filled Workday-style application: one click on Fill form types the contact details and address, picks the state, drops in the résumé, adds two work-history entries, answers eligibility and education, and has Claude write two answers, then shows a summary of 24 fields filled" width="100%">
+  <img src="docs/autofill-demo.gif" alt="From a 94-scored job in SanaAI to a filled Workday-style application: one click on Fill form types the contact details and address, picks the state, drops in the résumé, adds two work-history entries, answers eligibility and education, and has Claude write two answers, then shows a summary of 24 fields filled" width="100%">
 </p>
 <p align="center"><sub>A demo on a sample application with made-up details.</sub></p>
 
