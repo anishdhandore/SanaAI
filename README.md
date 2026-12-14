@@ -19,8 +19,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-light.png" alt="SanaAI's job feed: scored roles on the left, the selected posting on the right" width="100%">
+  <img src="docs/demo.gif" alt="From a 94-scored job in SanaAI to a filled Workday-style application: one click on Fill form types the contact details and address, picks the state, drops in the résumé, adds two work-history entries, answers eligibility and education, and has Claude write two answers, then shows a summary of 24 fields filled" width="100%">
 </p>
+<p align="center"><sub>A demo on a sample application with made-up details.</sub></p>
 
 ---
 
@@ -35,14 +36,14 @@
 | 📋 **Tracks everything** | Stages, interviews and notes for every application, Gmail replies matched to the right one, and Telegram alerts for new jobs. |
 | 🔒 **Stays yours** | Runs on your own computer. Your résumés, jobs and logins never leave it, except to the AI provider you choose. |
 
+<p align="center">
+  <img src="docs/screenshot-light.png" alt="SanaAI's job feed: scored roles on the left, the selected posting on the right" width="100%">
+</p>
+
 ## ⚡ One-click autofill
 
-Open any job application, click **Fill form**, and SanaAI does the typing:
+Open any job application, click **Fill form**, and SanaAI does the typing, as in the demo at the top:
 
-<p align="center">
-  <img src="docs/demo.gif" alt="From a 94-scored job in SanaAI to a filled Workday-style application: one click on Fill form types the contact details and address, picks the state, drops in the résumé, adds two work-history entries, answers eligibility and education, and has Claude write two answers, then shows a summary of 24 fields filled" width="100%">
-</p>
-<p align="center"><sub>A demo on a sample application with made-up details.</sub></p>
 
 
 - **Your résumé file** goes into the upload box, exactly as you made it.
