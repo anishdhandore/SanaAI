@@ -10,7 +10,7 @@ from backend.models.db import (
     SessionLocal, Company, Job, ScrapeLog, get_existing_external_ids,
 )
 from backend.scraper._shared.browser import _get_browser, _new_page, _close_page
-from backend.scraper._shared.filters import _apply_company_filters
+from backend.scraper._shared.filters import _apply_company_filters, effective_include_expr
 from backend.scraper._shared.dedup import make_external_id, make_content_hash, mark_ignored, _normalize_url
 from backend.scraper._shared.posting_links import counts_as_new
 from backend.scraper.ats import (
@@ -258,21 +258,23 @@ async def scrape_single_career_page(company: Company, shared_browser=None,
                 "duration": duration,
             }
 
-        from backend.models.db import get_global_title_exclude
+        from backend.models.db import get_global_title_exclude, get_global_title_include
         _gte_db = SessionLocal()
         try:
             _global_title_excl = get_global_title_exclude(_gte_db)
+            _global_title_incl = get_global_title_include(_gte_db)
         finally:
             _gte_db.close()
         filtered_out = []
         has_filters = (
-            (company.title_include_expr and company.title_include_expr.strip())
+            effective_include_expr(company, _global_title_incl)
             or (company.title_exclude_keywords and len(company.title_exclude_keywords) > 0)
             or _global_title_excl
         )
         if has_filters:
             before_count = len(unique_jobs)
-            unique_jobs, filtered_out = _apply_company_filters(unique_jobs, company, _global_title_excl)
+            unique_jobs, filtered_out = _apply_company_filters(
+                unique_jobs, company, _global_title_excl, _global_title_incl)
             logger.info(
                 f"Keyword filter for {company.name}: {before_count} -> {len(unique_jobs)} kept, {len(filtered_out)} ignored"
             )

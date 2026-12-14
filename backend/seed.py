@@ -90,6 +90,7 @@ DEFAULT_SETTINGS = {
     "dashboard_api_key": ("", "Dashboard password — changeable from dashboard"),
     "default_resume_id": ("", "Default base Resume ID used for scoring when no company-level Resumes are configured"),
     "company_exclude_global": (json.dumps([]), "Global company ignore list — applies to all searches"),
+    "title_include_global": ("", "Default title include expression (AND / OR / parentheses) for every company without its own; empty = keep every title"),
     "title_exclude_global": (json.dumps([]), "Global title exclude keywords — applies to all searches and companies"),
     "job_countries_allowed": (json.dumps([]), "Allowed job countries (ISO codes such as US, GB, DE, CH) — a job whose known locations are all elsewhere is stored as ignored; empty = every country; a job with no known country always passes"),
     "linkedin_email": ("", "LinkedIn account email for personal scrape mode"),

@@ -841,6 +841,12 @@ def get_global_title_exclude(db) -> list:
     return []
 
 
+def get_global_title_include(db) -> str:
+    """The default title-include expression for companies that have none of their own ("" = keep all)."""
+    from backend.accounts.settings import get_setting
+    return (get_setting(db, "title_include_global") or "").strip()
+
+
 def get_owner_id(db):
     """Id of the install's owner account, or None before the migration has created it."""
     row = db.query(Account.id).filter(Account.role == "owner").order_by(Account.created_at).first()

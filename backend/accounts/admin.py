@@ -35,7 +35,7 @@ COPY_ITEMS = ("persona", "qa", "resumes", "companies", "searches", "settings", "
 
 # copy_from "voices" / "excludes" are settings: the keys they carry and their section.
 VOICE_KEYS = ("cover_letter_voice_presets", "cover_letter_default_voice")
-EXCLUDE_KEYS = ("body_exclusion_phrases", "title_exclude_global", "company_exclude_global")
+EXCLUDE_KEYS = ("body_exclusion_phrases", "title_include_global", "title_exclude_global", "company_exclude_global")
 
 # Never copied from one person to another: credentials, sessions, mailboxes, chats.
 _PERSONAL_SECTIONS = {"gmail", "jobright", "linkedin"}
