@@ -149,6 +149,8 @@ docs/*
 !docs/logo.png
 !docs/screenshot-light.png
 !docs/screenshot-dark.png
+!docs/demo.gif
+!docs/social-preview.png
 !docs/GETTING-STARTED.md
 !docs/runner-containers.jpg
 !docs/runner-containers.gif

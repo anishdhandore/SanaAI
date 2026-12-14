@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea that would make SanaAI more useful.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like SanaAI to do?
+      description: The problem you're running into, or the idea, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How would it work?
+      description: Optional. How you picture it working.
+  - type: input
+    id: site
+    attributes:
+      label: Job site or application form it's about
+      description: Optional. For example a job board, or an application form autofill doesn't handle yet.

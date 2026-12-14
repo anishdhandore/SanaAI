@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in SanaAI or its extension doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please leave out personal details: your name, email, phone number, résumé text and API keys.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Chrome extension (autofill)
+        - Job feed or searches
+        - Scoring, tailoring or cover letters
+        - Applications or Stats
+        - Settings, accounts or AI connection
+        - Installing or starting SanaAI
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Application site (for autofill problems)
+      description: For example Workday, Greenhouse, Lever or Ashby, and the company's name.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Anything from the page, the browser console or `docker compose logs backend`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: SanaAI version
+      description: Shown at the bottom of Settings, for example v1.0.

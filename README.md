@@ -15,6 +15,7 @@
   <img alt="Self-hosted with Docker" src="https://img.shields.io/badge/self--hosted-Docker-26215c">
   <img alt="Chrome extension" src="https://img.shields.io/badge/Chrome-extension-f2b544">
   <img alt="Works with Claude" src="https://img.shields.io/badge/AI-Claude%20%7C%20OpenAI%20%7C%20local-7166c6">
+  <a href="https://github.com/anishdhandore/SanaAI/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/anishdhandore/SanaAI?style=flat&color=f2b544"></a>
 </p>
 
 <p align="center">
@@ -37,6 +38,12 @@
 ## ⚡ One-click autofill
 
 Open any job application, click **Fill form**, and SanaAI does the typing:
+
+<p align="center">
+  <img src="docs/demo.gif" alt="SanaAI's Fill form button filling a job application: contact details, résumé, eligibility, education, and two questions answered by Claude" width="100%">
+</p>
+<p align="center"><sub>A demo on a sample application with made-up details.</sub></p>
+
 
 - **Your résumé file** goes into the upload box, exactly as you made it.
 - **Contact details, address and links** from your profile.
@@ -170,7 +177,9 @@ SanaAI is for personal use and isn't affiliated with any job site. Some job sour
 
 ## 🤝 Contributing
 
-Bug reports and ideas are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is laid out and how to run the tests.
+If SanaAI helps your job search, a ⭐ helps other people find it.
+
+Bug reports and ideas are welcome: [open an issue](https://github.com/anishdhandore/SanaAI/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is laid out and how to run the tests.
 
 ## 📄 Licence
 
