@@ -783,7 +783,7 @@ export default function Settings() {
         SEL('Check for updates', 'Compares this install with GitHub. It only reports; it never updates the install.', 'update_check_mode',
           [['off', 'Off'], ['release', 'New releases'], ['commit', 'New commits on main']], { w: '260px', dflt: 'off',
             info: 'New releases compares the version with the latest GitHub release. New commits on main compares the commit of this clone with the head of main; the backend reads it from the clone’s .git, which docker-compose.yml mounts read-only. Only api.github.com is called, without a token and without data about this install. To update: git pull && docker compose pull && docker compose up -d. Commits on main have no prebuilt images, so after git pull build them with docker compose up --build -d.' }),
-        B('Repository', 'The GitHub repository to compare with, as owner/name. Empty = vesaias/JobNavigator.', 'update_check_repo', { mono: true, w: '260px', placeholder: 'vesaias/JobNavigator' }),
+        B('Repository', 'The GitHub repository to compare with, as owner/name. Empty = anishdhandore/SanaAI.', 'update_check_repo', { mono: true, w: '260px', placeholder: 'anishdhandore/SanaAI' }),
         { kind: 'updates', label: 'Status', help: 'The last result. GitHub is asked at most every 6 hours.' },
       ]],
       ['telemetry', '', 'Telemetry', '', [
@@ -1001,7 +1001,7 @@ export default function Settings() {
             <Helper style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '34px 0 6px' }}>
               <span style={{ fontStyle: 'italic' }}>
                 {/* ui: keep — serif 12 wordmark, below the 18/19 Heading scale */}
-                <span style={{ color: 'var(--muted)', fontFamily: 'var(--serif)', fontSize: 12, fontStyle: 'normal' }}>JobNavigator</span>&nbsp;v{__APP_VERSION__}
+                <span style={{ color: 'var(--muted)', fontFamily: 'var(--serif)', fontSize: 12, fontStyle: 'normal' }}>SanaAI</span>&nbsp;v{__APP_VERSION__}
                 {backendVersion && backendVersion !== __APP_VERSION__ && <> · backend v{backendVersion}</>}
               </span>
               <span style={{ marginLeft: 'auto', display: 'flex', gap: 14 }}>
@@ -1009,10 +1009,10 @@ export default function Settings() {
                     they sit inside the running row and stay --muted for contrast. */}
                 <Link href="/docs" target="_blank" rel="noopener noreferrer"
                   style={{ color: 'var(--muted)', fontSize: 'inherit', lineHeight: 'inherit', fontWeight: 400, textDecoration: 'none' }}>API docs ↗</Link>
+                <Link href="https://github.com/anishdhandore/SanaAI" target="_blank" rel="noopener noreferrer"
+                  style={{ color: 'var(--muted)', fontSize: 'inherit', lineHeight: 'inherit', fontWeight: 400, textDecoration: 'none' }}>github.com/anishdhandore/SanaAI ↗</Link>
                 <Link href="https://github.com/vesaias/JobNavigator" target="_blank" rel="noopener noreferrer"
-                  style={{ color: 'var(--muted)', fontSize: 'inherit', lineHeight: 'inherit', fontWeight: 400, textDecoration: 'none' }}>github.com/vesaias/JobNavigator ↗</Link>
-                <Link href="https://viktoresadze.com" target="_blank" rel="noopener noreferrer"
-                  style={{ color: 'var(--muted)', fontSize: 'inherit', lineHeight: 'inherit', fontWeight: 400, textDecoration: 'none' }}>viktoresadze.com ↗</Link>
+                  style={{ color: 'var(--muted)', fontSize: 'inherit', lineHeight: 'inherit', fontWeight: 400, textDecoration: 'none' }}>Based on JobNavigator (MIT) ↗</Link>
               </span>
             </Helper>
             {__DEMO__ && <Suspense fallback={null}>{React.createElement(getDemoNote())}</Suspense>}

@@ -14,10 +14,10 @@
     --favicon-bg: #DCE7F3; --scrim: rgba(26,25,23,0.28);
     --shadow-sheet: 0 -8px 24px rgba(26,25,23,0.16);
     --shadow-knob: 0 1px 2px rgba(0,0,0,.2); --shadow-seg: 0 0 2px rgba(0,0,0,.08);
-    --accent: oklch(0.52 0.15 255); --accent-h: oklch(0.46 0.15 255);
-    --accent-tint: oklch(0.97 0.015 255); --accent-tint-bd: oklch(0.92 0.03 255); --accent-tint-tx: oklch(0.42 0.14 255);
-    --accent-chip: oklch(0.96 0.02 255); --accent-soft: oklch(0.62 0.09 255);
-    --accent-hover-tint: oklch(0.95 0.025 255); --accent-strip-tx: oklch(0.38 0.1 255);
+    --accent: oklch(0.52 0.15 282); --accent-h: oklch(0.46 0.15 282);
+    --accent-tint: oklch(0.97 0.015 282); --accent-tint-bd: oklch(0.92 0.03 282); --accent-tint-tx: oklch(0.42 0.14 282);
+    --accent-chip: oklch(0.96 0.02 282); --accent-soft: oklch(0.62 0.09 282);
+    --accent-hover-tint: oklch(0.95 0.025 282); --accent-strip-tx: oklch(0.38 0.1 282);
     --green: oklch(0.52 0.13 150); --green-tint: oklch(0.97 0.02 150); --green-bd: oklch(0.86 0.06 150); --green-tx: oklch(0.42 0.11 150); --green-dot: oklch(0.55 0.13 150);
     --red-dot: oklch(0.58 0.2 25); --red-tint: oklch(0.97 0.02 25); --red-bd: oklch(0.88 0.06 25); --red-hd: oklch(0.42 0.14 25); --red-bo: oklch(0.48 0.08 25); --red-obd: oklch(0.7 0.15 25); --red-otx: oklch(0.5 0.18 25);
     --red-hover: oklch(0.98 0.015 25);
@@ -89,11 +89,15 @@
   /* footer */
   .footer { border-top: 1px solid var(--divider); background: var(--footer); padding: 4px 14px 8px; }
   .frow { display: flex; align-items: center; gap: 9px; padding: 9px 0; }
+  /* a setting that belongs to the row above it (Fill ATS forms) */
+  .frow.sub { padding: 5px 0 5px 12px; }
+  .frow.sub .fname { font-size: 12.5px; color: var(--ink2); }
   .fname { font-size: 12.5px; color: var(--ink); }
   .info { width: 15px; height: 15px; border-radius: 999px; border: 1px solid var(--border-h); color: var(--muted); font-size: 10px; line-height: 1; font-weight: 700; font-family: Georgia, serif; display: flex; align-items: center; justify-content: center; padding-top: 1px; cursor: pointer; position: relative; top: 0.5px; }
   .info:hover { border-color: var(--ink2); color: var(--ink); }
   .cnt { font-size: 11px; color: var(--muted); }
   .hair { height: 1px; background: var(--divider); }
+  .rs-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
   .card { background: var(--paper); border: 1px solid var(--border); border-radius: 7px; padding: 10px 11px; margin-bottom: 9px; font-size: 12px; line-height: 1.5; color: var(--ink2); }
   .card .link { cursor: pointer; margin-top: 8px; }
   .card .link:hover { color: var(--ink); }
@@ -156,11 +160,11 @@
       --hover: #3a3833; --hover2: #3a3833; --track: #3a3833;
       --divider: #403d37; --border: #4a473f; --border-h: #5f5b51;
       --toggle-off: #55524a; --favicon-bg: #35414f;
-      --accent: oklch(0.62 0.14 255); --accent-h: oklch(0.68 0.14 255);
-      --accent-tint: oklch(0.33 0.045 255); --accent-tint-bd: oklch(0.42 0.06 255);
-      --accent-tint-tx: oklch(0.84 0.07 255);
-      --accent-chip: oklch(0.33 0.045 255); --accent-soft: oklch(0.45 0.09 255);
-      --accent-hover-tint: oklch(0.38 0.055 255); --accent-strip-tx: oklch(0.84 0.07 255);
+      --accent: oklch(0.62 0.14 282); --accent-h: oklch(0.68 0.14 282);
+      --accent-tint: oklch(0.33 0.045 282); --accent-tint-bd: oklch(0.42 0.06 282);
+      --accent-tint-tx: oklch(0.84 0.07 282);
+      --accent-chip: oklch(0.33 0.045 282); --accent-soft: oklch(0.45 0.09 282);
+      --accent-hover-tint: oklch(0.38 0.055 282); --accent-strip-tx: oklch(0.84 0.07 282);
       --green: oklch(0.62 0.13 150); --green-tint: oklch(0.30 0.04 150);
       --green-bd: oklch(0.42 0.06 150); --green-tx: oklch(0.82 0.09 150); --green-dot: oklch(0.62 0.13 150);
       --red-dot: oklch(0.62 0.18 25); --red-tint: oklch(0.30 0.05 25); --red-bd: oklch(0.42 0.07 25);
@@ -176,11 +180,11 @@
       --hover: #3a3833; --hover2: #3a3833; --track: #3a3833;
       --divider: #403d37; --border: #4a473f; --border-h: #5f5b51;
       --toggle-off: #55524a; --favicon-bg: #35414f;
-      --accent: oklch(0.62 0.14 255); --accent-h: oklch(0.68 0.14 255);
-      --accent-tint: oklch(0.33 0.045 255); --accent-tint-bd: oklch(0.42 0.06 255);
-      --accent-tint-tx: oklch(0.84 0.07 255);
-      --accent-chip: oklch(0.33 0.045 255); --accent-soft: oklch(0.45 0.09 255);
-      --accent-hover-tint: oklch(0.38 0.055 255); --accent-strip-tx: oklch(0.84 0.07 255);
+      --accent: oklch(0.62 0.14 282); --accent-h: oklch(0.68 0.14 282);
+      --accent-tint: oklch(0.33 0.045 282); --accent-tint-bd: oklch(0.42 0.06 282);
+      --accent-tint-tx: oklch(0.84 0.07 282);
+      --accent-chip: oklch(0.33 0.045 282); --accent-soft: oklch(0.45 0.09 282);
+      --accent-hover-tint: oklch(0.38 0.055 282); --accent-strip-tx: oklch(0.84 0.07 282);
       --green: oklch(0.62 0.13 150); --green-tint: oklch(0.30 0.04 150);
       --green-bd: oklch(0.42 0.06 150); --green-tx: oklch(0.82 0.09 150); --green-dot: oklch(0.62 0.13 150);
       --red-dot: oklch(0.62 0.18 25); --red-tint: oklch(0.30 0.05 25); --red-bd: oklch(0.42 0.07 25);
@@ -197,8 +201,8 @@
   <!-- ===== HEADER ===== -->
   <div class="hdr">
     <div id="hdrCapture" style="display:flex; align-items:center; gap:9px; flex:1">
-      <img src="icons/icon128.png" alt="Navigator" class="icon">
-      <div class="hdr-title">The Navigator</div>
+      <img src="icons/icon128.png" alt="SanaAI" class="icon">
+      <div class="hdr-title">SanaAI</div>
       <div class="grow"></div>
       <div class="hdr-link" id="toSettings" style="margin-right:-7px">Settings</div>
     </div>
@@ -308,6 +312,28 @@
           <div class="seg-opt" data-mode="off">Off</div>
         </div>
       </div>
+      <div class="frow sub">
+        <div class="fname">Let Claude answer the rest</div>
+        <div class="info" id="acInfo">i</div>
+        <div class="grow"></div>
+        <div class="tgl" id="acToggle" data-on="true"><div class="knob"></div></div>
+      </div>
+      <div class="card hide" id="acInfoCard">After filling from your Persona and your saved answers, sends the questions still blank to Claude, which answers them from your profile. Its answers get a yellow outline: check them before you submit. Your own answers to questions are saved either way, to fill them next time.</div>
+      <div class="frow sub">
+        <div class="fname">Tick agree boxes</div>
+        <div class="info" id="agInfo">i</div>
+        <div class="grow"></div>
+        <div class="tgl" id="agToggle" data-on="false"><div class="knob"></div></div>
+      </div>
+      <div class="card hide" id="agInfoCard">Ticks statements like "I agree to the privacy policy" and "I certify my answers are true" when you click Fill form. Off by default: ticking one means agreeing to it, so turn this on only if you're happy to agree without reading each one.</div>
+      <div class="frow sub">
+        <div class="fname">Attach résumé</div>
+        <div class="info" id="rsInfo">i</div>
+        <div class="grow"></div>
+        <div class="cnt rs-name" id="rsName">None</div>
+        <div class="chipbtn" id="rsChoose">Choose…</div>
+      </div>
+      <div class="card hide" id="rsInfoCard">Puts the file set in SanaAI (Résumés › Sent with applications), exactly as you uploaded it, in the form's Résumé or CV upload box when you click Fill form, before filling the rest. Boxes for a cover letter or anything else are left alone, and so is a box that already holds a file.</div>
       <div class="hair"></div>
 
       <!-- Posting preview -->

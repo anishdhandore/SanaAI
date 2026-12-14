@@ -141,11 +141,11 @@
          white-space:nowrap;border:1px solid #E4E1DB;background:#fff;border-radius:999px;
          padding:0;cursor:pointer;
          transition:max-width .22s cubic-bezier(.2,.8,.3,1),border-color .2s,box-shadow .2s}
-    .btn:hover,.btn:focus-visible{max-width:220px;border-color:oklch(0.82 0.06 255);
+    .btn:hover,.btn:focus-visible{max-width:220px;border-color:oklch(0.82 0.06 282);
          box-shadow:0 2px 10px rgba(37,64,143,0.14);outline:none}
     .icon{width:18px;height:18px;margin:3px;flex:0 0 auto}
     .lbl{font:600 12.5px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;
-         color:oklch(0.42 0.14 255);padding:0 6px 0 10px;flex:0 0 auto}`;
+         color:oklch(0.42 0.14 282);padding:0 6px 0 10px;flex:0 0 auto}`;
 
   function positionAff(w) {
     const r = w.el.getBoundingClientRect();
@@ -162,9 +162,9 @@
       const root = host.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>${AFF_CSS}</style>
         <div class="rail">
-          <button class="btn" role="button" aria-label="Draft with Navigator">
+          <button class="btn" role="button" aria-label="Draft with SanaAI">
             <img class="icon" src="${NAV_ICON}" alt="">
-            <span class="lbl">Draft with Navigator</span>
+            <span class="lbl">Draft with SanaAI</span>
           </button>
         </div>`;
       const btn = root.querySelector('.btn');
@@ -186,7 +186,7 @@
     }
     w.el = el;
     // "Redraft" once the field already holds content the user owns (design C4).
-    w.lbl.textContent = fieldHasContent(el) ? 'Redraft' : 'Draft with Navigator';
+    w.lbl.textContent = fieldHasContent(el) ? 'Redraft' : 'Draft with SanaAI';
     positionAff(w);
     return w;
   }
@@ -200,18 +200,18 @@
   const OVER_CSS = `
     :host{all:initial}
     *{box-sizing:border-box}
-    .fieldbox{position:relative;background:#fff;border:2px solid oklch(0.52 0.15 255);
+    .fieldbox{position:relative;background:#fff;border:2px solid oklch(0.52 0.15 282);
               overflow:hidden;font:14px "Helvetica Neue",Helvetica,Arial,sans-serif}
     /* Loader lives inside the field box so its overflow:hidden + border-radius clip
        it to the rounded top corners (a host-level bar pokes past the radius). */
-    .prog{position:absolute;top:0;left:0;right:0;height:2px;background:oklch(0.94 0.02 255);
+    .prog{position:absolute;top:0;left:0;right:0;height:2px;background:oklch(0.94 0.02 282);
           overflow:hidden;z-index:6}
     .prog .run{position:absolute;top:0;height:100%;width:38%;left:-38%;
-               background:oklch(0.52 0.15 255);animation:navslide 1.15s ease-in-out infinite}
+               background:oklch(0.52 0.15 282);animation:navslide 1.15s ease-in-out infinite}
     .scroll{position:absolute;inset:0;overflow-y:auto;padding:8px 10px}
     .txt{color:#57534C;white-space:pre-wrap;word-break:break-word;margin:0}
     .txt.done{color:#1A1917;animation:navrise .22s ease}
-    .caret{display:inline-block;width:1.5px;height:1.05em;background:oklch(0.52 0.15 255);
+    .caret{display:inline-block;width:1.5px;height:1.05em;background:oklch(0.52 0.15 282);
            vertical-align:text-bottom;margin-left:1px;animation:navblink 1s step-end infinite}
     .skel{padding:12px 10px}
     .skbar{height:9px;border-radius:3px;margin-bottom:9px;
@@ -224,10 +224,10 @@
     button{font:600 12.5px "Helvetica Neue",Helvetica,Arial,sans-serif;border-radius:6px;
            padding:6px 12px;cursor:pointer;border:1px solid #E4E1DB;background:#fff;color:#57534C}
     button:hover{background:#F7F5F1}
-    button.primary{background:oklch(0.52 0.15 255);border-color:oklch(0.52 0.15 255);color:#fff}
-    button.primary:hover{background:oklch(0.46 0.15 255)}
+    button.primary{background:oklch(0.52 0.15 282);border-color:oklch(0.52 0.15 282);color:#fff}
+    button.primary:hover{background:oklch(0.46 0.15 282)}
     button.icon-btn{padding:6px 9px}
-    .spin{width:13px;height:13px;border:2px solid #CFCAC2;border-top-color:oklch(0.52 0.15 255);
+    .spin{width:13px;height:13px;border:2px solid #CFCAC2;border-top-color:oklch(0.52 0.15 282);
           border-radius:50%;display:inline-block;animation:navspin .7s linear infinite}
     .drafting{color:#57534C;font-weight:600}
     .err{color:oklch(0.5 0.18 25);font-weight:600}
@@ -237,7 +237,7 @@
     .seg{display:inline-flex;background:#F2F0EC;border-radius:6px;padding:2px}
     .seg > *{font:600 11.5px "Helvetica Neue",Helvetica,Arial,sans-serif;border:1px solid transparent;
              background:transparent;color:#57534C;border-radius:5px;padding:4px 9px;cursor:pointer}
-    .seg > .on{background:#fff;border-color:oklch(0.82 0.06 255);color:oklch(0.42 0.14 255)}
+    .seg > .on{background:#fff;border-color:oklch(0.82 0.06 282);color:oklch(0.42 0.14 282)}
     .seg input{width:66px;background:transparent;color:#57534C;text-align:center;outline:none;
                font:600 11.5px "Helvetica Neue",Helvetica,Arial,sans-serif;
                -webkit-appearance:none;-moz-appearance:textfield;appearance:none}
@@ -246,26 +246,26 @@
     .lenlbl{font:11px ui-monospace,"SF Mono",Menlo,monospace;color:#8A857C;margin-right:2px}
     .refine{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:9px;border-top:1px solid #ECE9E3}
     .askpill{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
-             background:oklch(0.97 0.015 255);border:1px solid oklch(0.92 0.03 255);
-             color:oklch(0.42 0.14 255);border-radius:999px;padding:3px 5px 3px 10px;
+             background:oklch(0.97 0.015 282);border:1px solid oklch(0.92 0.03 282);
+             color:oklch(0.42 0.14 282);border-radius:999px;padding:3px 5px 3px 10px;
              font:600 11.5px "Helvetica Neue",Helvetica,Arial,sans-serif}
     .askpill .x{width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;
-                border:none;background:transparent;color:oklch(0.42 0.14 255);cursor:pointer;
+                border:none;background:transparent;color:oklch(0.42 0.14 282);cursor:pointer;
                 border-radius:999px;font-size:13px;line-height:1;padding:0}
-    .askpill .x:hover{background:oklch(0.92 0.03 255)}
+    .askpill .x:hover{background:oklch(0.92 0.03 282)}
     .refine .ask{display:flex;gap:8px;align-items:center}
     .refine .askin{flex:1 1 auto;box-sizing:border-box;border:1px solid #E4E1DB;background:#FDFDFC;
                    border-radius:6px;padding:6px 9px;outline:none;color:#1A1917;
                    font:13px "Helvetica Neue",Helvetica,Arial,sans-serif}
-    .refine .askin:focus{border-color:oklch(0.82 0.06 255);background:#fff}
+    .refine .askin:focus{border-color:oklch(0.82 0.06 282);background:#fff}
     .refine .askin::placeholder{color:#A8A29A}
     .refine .redraft{border:1px solid #E4E1DB;background:#fff;color:#A8A29A;cursor:default}
-    .refine .redraft.on{background:oklch(0.52 0.15 255);border-color:oklch(0.52 0.15 255);color:#fff;cursor:pointer}
-    .refine .redraft.on:hover{background:oklch(0.46 0.15 255)}
+    .refine .redraft.on{background:oklch(0.52 0.15 282);border-color:oklch(0.52 0.15 282);color:#fff;cursor:pointer}
+    .refine .redraft.on:hover{background:oklch(0.46 0.15 282)}
     .twists{display:flex;gap:6px;flex-wrap:wrap}
     .twist{font:600 11.5px "Helvetica Neue",Helvetica,Arial,sans-serif;border:1px solid #E4E1DB;
            background:#fff;color:#57534C;border-radius:999px;padding:4px 11px;cursor:pointer}
-    .twist:hover{background:#F7F5F1;border-color:oklch(0.82 0.06 255)}
+    .twist:hover{background:#F7F5F1;border-color:oklch(0.82 0.06 282)}
     .hidden{display:none}
     @keyframes navspin{to{transform:rotate(360deg)}}
     @keyframes navslide{0%{left:-38%}100%{left:100%}}

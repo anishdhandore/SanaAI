@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     Column, String, Integer, Float, Boolean, Text, DateTime, Date,
-    ForeignKey, JSON, Index, UniqueConstraint, create_engine, text
+    ForeignKey, JSON, Index, LargeBinary, UniqueConstraint, create_engine, text
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import backref, column_property, declarative_base, declared_attr, deferred, relationship, sessionmaker
@@ -681,6 +681,22 @@ class Resume(AccountScoped, Base):
 
     parent = relationship("Resume", remote_side=[id], backref="tailored_versions")
     job = relationship("Job", backref="resumes")
+
+
+class ApplicationFile(AccountScoped, Base):
+    """The résumé file, exactly as the user uploaded it, that the extension attaches to
+    application forms. One per account; never parsed or redrawn (the Resume rows are the
+    parsed, re-templated copies)."""
+    __tablename__ = "application_files"
+    __table_args__ = (UniqueConstraint("account_id", name="uq_application_files_account"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id = _account_fk()
+    filename = Column(String, nullable=False)
+    mime = Column(String, nullable=False)
+    size = Column(Integer, nullable=False)
+    data = deferred(Column(LargeBinary, nullable=False))
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
 # ── Cover Letter ──────────────────────────────────────────────────────────────

@@ -4,15 +4,15 @@ A first-run walkthrough, from an empty install to the first scored jobs. It foll
 
 ## Let an AI assistant drive
 
-The repo is written to be read by coding agents: [CONTRIBUTING.md](../CONTRIBUTING.md) and [DESIGN-SYSTEM.md](../frontend/src/DESIGN-SYSTEM.md) describe the layout and how to run everything, and the settings, scrapers and API routes are all plain Python and JSX. If you use Claude Code, Codex CLI, Cursor or a similar tool, open it in the cloned folder and ask it to walk you through this guide. It can check your backend logs when a scrape or score fails, explain any setting, add a company's career page in the right format, or fix a scraper for a site the handlers do not cover yet. Most of JobNavigator itself was built that way.
+The repo is written to be read by coding agents: [CONTRIBUTING.md](../CONTRIBUTING.md) and [DESIGN-SYSTEM.md](../frontend/src/DESIGN-SYSTEM.md) describe the layout and how to run everything, and the settings, scrapers and API routes are all plain Python and JSX. If you use Claude Code, Codex CLI, Cursor or a similar tool, open it in the cloned folder and ask it to walk you through this guide. It can check your backend logs when a scrape or score fails, explain any setting, add a company's career page in the right format, or fix a scraper for a site the handlers do not cover yet. Most of SanaAI itself was built that way.
 
 ## 0. Install
 
 You need Docker (Docker Desktop on Windows/macOS, Docker Engine + Compose on Linux) and about 4 GB of disk for the images.
 
 ```bash
-git clone https://github.com/vesaias/JobNavigator.git
-cd JobNavigator
+git clone https://github.com/anishdhandore/SanaAI.git
+cd SanaAI
 cp .env.example .env
 docker compose pull && docker compose up -d
 ```

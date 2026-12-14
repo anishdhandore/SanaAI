@@ -34,7 +34,7 @@ export const MODE_OPTIONS = MODES.map((m) => [m, MODE_LABEL[m]])
 // Picker labels name what you see, not the id behind it — the ids never move,
 // so a stored `cobalt` keeps painting while the row reads "Stone".
 export const THEME_LABEL = {
-  default: 'Paper',
+  default: 'SanaAI',
   board: 'Green Paper',
   tone1: 'Tone 1 — ¼ toward Editorial',
   tone2: 'Tone 2 — ½ toward Editorial',

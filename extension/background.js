@@ -78,7 +78,7 @@ function setupFrameRules() {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('JobNavigator extension installed');
+  console.log('SanaAI extension installed');
   setupFrameRules();
 });
 
@@ -109,7 +109,7 @@ chrome.storage.session.get('linkedinCapturedIds', (data) => {
 function updateBadge() {
   const count = capturedIds.size;
   chrome.action.setBadgeText({ text: count > 0 ? String(count) : '' });
-  chrome.action.setBadgeBackgroundColor({ color: '#3B82F6' });
+  chrome.action.setBadgeBackgroundColor({ color: '#4A3FB0' });
 }
 
 function backupToSession() {
@@ -139,6 +139,9 @@ async function noteAccountGone(resp) {
     }
   } catch (_) { /* not JSON */ }
 }
+
+// The only backend paths a content script may POST to through 'autofill_post'.
+const AUTOFILL_POST_PATHS = ['/api/autofill/learn', '/api/autofill/choose', '/api/autofill/skills'];
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // only our own popup and content scripts; another extension must not read the persona or push Q&A answers
@@ -282,6 +285,56 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
     });
 
+    return true; // Async response
+  }
+
+  // Content script saves an answer the user gave (learn) or asks Claude to answer
+  // the questions nothing else could (choose). Only these two endpoints.
+  if (msg.type === 'autofill_post' && AUTOFILL_POST_PATHS.includes(msg.path)) {
+    chrome.storage.sync.get(['serverUrl', 'apiKey'], async (settings) => {
+      const serverUrl = settings.serverUrl || 'http://localhost';
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (settings.apiKey) headers['X-API-Key'] = settings.apiKey;
+        await addAccountHeader(headers);
+        const resp = await fetch(`${serverUrl}${msg.path}`, { method: 'POST', headers, body: JSON.stringify(msg.body || {}) });
+        if (!resp.ok) {
+          await noteAccountGone(resp);
+          sendResponse({ error: `Server error: ${resp.status}` });
+          return;
+        }
+        sendResponse({ data: await resp.json() });
+      } catch (e) {
+        sendResponse({ error: e.message });
+      }
+    });
+    return true; // Async response
+  }
+
+  // Content script asks for the résumé file set in JobNavigator (Résumés › Sent with
+  // applications), to attach to the form's résumé upload box. Bytes come back as base64.
+  if (msg.type === 'autofill_resume_file') {
+    chrome.storage.sync.get(['serverUrl', 'apiKey'], async (settings) => {
+      const serverUrl = settings.serverUrl || 'http://localhost';
+      try {
+        const headers = {};
+        if (settings.apiKey) headers['X-API-Key'] = settings.apiKey;
+        await addAccountHeader(headers);
+        const resp = await fetch(`${serverUrl}/api/application-file/download`, { headers, cache: 'no-store' });
+        if (!resp.ok) {
+          await noteAccountGone(resp);
+          sendResponse({ error: `Server error: ${resp.status}` });
+          return;
+        }
+        const bytes = new Uint8Array(await resp.arrayBuffer());
+        const CHUNK = 0x8000;
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += CHUNK) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+        sendResponse({ b64: btoa(bin), type: resp.headers.get('content-type') || 'application/pdf', size: bytes.length });
+      } catch (e) {
+        sendResponse({ error: e.message });
+      }
+    });
     return true; // Async response
   }
 

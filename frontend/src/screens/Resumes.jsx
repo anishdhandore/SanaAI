@@ -5,6 +5,7 @@ import '../theme.css'
 import { useToasts, ToastStack } from '../Toast'
 import { useFlashToast, useSettled, useWarm, NBSP, DASH } from '../hooks'
 import { EMPTY } from './ResumeSections'
+import ApplicationFile from './ApplicationFile'
 import { ArchiveBand, Band, Button, Card, Chip, Heading, HeaderRow, Helper, Input, Label, Link, ModalPanel, Mono, NavLink, PageTitle, Pill, SearchInput, ShowMore, Spinner } from '../ui'
 
 const timeAgo = (s) => {
@@ -158,6 +159,7 @@ export default function V2Resumes() {
       <div className="v2-scroll" style={{ flex: 1, overflow: 'auto', padding: '6px 30px 26px 24px', minHeight: 0, display: 'flex', flexDirection: 'column', gap: searching || showArchived ? 4 : 12 }}>
         {/* Shelf keeps its flex:1 container while loading and renders nothing inside —
             avoids a "Loading…" flash or a wrong empty-state before data arrives. */}
+        {!searching && !showArchived && <ApplicationFile />}
         {!ready ? null
           /* Error state is shown separately, or a 500/401 renders as "No base résumés yet". */
           : loadErr ? (

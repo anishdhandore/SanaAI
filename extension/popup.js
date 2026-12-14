@@ -119,7 +119,7 @@ function _extractDescFn() {
 const state = {
   screen: 'capture', url: '', host: '', path: '',
   send: 'idle', applied: 'idle', lastError: '', filterReason: '',
-  li: false, af: false, atsMode: 'off', len: 250, captured: 0,
+  li: false, af: false, ac: true, ag: false, atsMode: 'off', len: 250, captured: 0,
   theme: 'system',
   liInfo: false, afInfo: false, charsOpen: false, urlOpen: false,
   serverUrl: 'http://localhost', apiKey: '',
@@ -317,6 +317,14 @@ function render() {
   $('liInfoCard').classList.toggle('hide', !state.liInfo);
   $('afInfoCard').classList.toggle('hide', !state.afInfo);
   $('pvInfoCard').classList.toggle('hide', !state.pvInfo);
+  $('acToggle').dataset.on = String(state.ac);
+  $('agToggle').dataset.on = String(state.ag);
+  $('acInfoCard').classList.toggle('hide', !state.acInfo);
+  $('agInfoCard').classList.toggle('hide', !state.agInfo);
+  $('rsInfoCard').classList.toggle('hide', !state.rsInfo);
+  $('rsName').textContent = state.resumeName || 'None';
+  $('rsName').title = state.resumeName || '';
+  $('rsChoose').textContent = state.resumeName ? 'Change…' : 'Choose…';
 
   // chars
   $('lenChip').textContent = `${state.len} chars`;
@@ -403,10 +411,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadAccounts();   // fills the "Saves to" row (settings) when the server has 2+ accounts
 
   // storage-backed feature state
-  const st = await chrome.storage.sync.get(['linkedinCapture', 'autofillEnabled', 'autofillDefaultLength', 'structuredAutofillEnabled', 'structuredAutofillTrigger', 'theme', 'previewUnblock']);
+  const st = await chrome.storage.sync.get(['linkedinCapture', 'autofillEnabled', 'autofillDefaultLength', 'structuredAutofillEnabled', 'structuredAutofillTrigger', 'theme', 'previewUnblock', 'autofillAskClaude', 'autofillTickAgreements']);
   state.li = !!st.linkedinCapture;
   state.af = !!st.autofillEnabled;
   state.pv = st.previewUnblock !== false;   // on until switched off
+  state.ac = st.autofillAskClaude !== false;   // on until switched off
+  state.ag = !!st.autofillTickAgreements;       // off until switched on
   state.len = Number(st.autofillDefaultLength) > 0 ? Number(st.autofillDefaultLength) : 250;
   state.atsMode = !st.structuredAutofillEnabled ? 'off' : (st.structuredAutofillTrigger === 'auto' ? 'auto' : 'click');
   state.theme = ['light', 'dark', 'system'].includes(st.theme) ? st.theme : 'system';
@@ -469,6 +479,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // footer: posting preview (frame header rules live in background.js and follow this key)
   $('pvToggle').onclick = () => { state.pv = !state.pv; chrome.storage.sync.set({ previewUnblock: state.pv }); render(); };
   $('pvInfo').onclick = () => { state.pvInfo = !state.pvInfo; render(); };
+  // Fill ATS forms: Claude for the questions left blank, and ticking agreement statements
+  $('acToggle').onclick = () => { state.ac = !state.ac; chrome.storage.sync.set({ autofillAskClaude: state.ac }); render(); };
+  $('acInfo').onclick = () => { state.acInfo = !state.acInfo; render(); };
+  $('agToggle').onclick = () => { state.ag = !state.ag; chrome.storage.sync.set({ autofillTickAgreements: state.ag }); render(); };
+  $('agInfo').onclick = () => { state.agInfo = !state.agInfo; render(); };
+  // Résumé to attach: the file set in JobNavigator; Choose/Change opens its Résumés page.
+  $('rsInfo').onclick = () => { state.rsInfo = !state.rsInfo; render(); };
+  $('rsChoose').onclick = () => chrome.tabs.create({ url: `${state.serverUrl}/resumes` });
+  fetch(`${state.serverUrl}/api/application-file`, { headers: apiHeaders() })
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => { state.resumeName = (d && d.file && d.file.filename) || ''; render(); })
+    .catch(() => { /* backend down: the row keeps saying None */ });
   $('lenChip').onclick = () => { state.charsOpen = !state.charsOpen; render(); };
   document.querySelectorAll('.preset').forEach(p => p.onclick = () => {
     state.len = Number(p.dataset.len); $('lenCustom').value = String(state.len);

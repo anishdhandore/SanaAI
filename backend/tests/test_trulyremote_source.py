@@ -159,4 +159,4 @@ async def test_get_backs_off_on_429_then_returns(monkeypatch):
 
 
 def test_user_agent_identifies_the_project():
-    assert "github.com/vesaias/JobNavigator" in trulyremote._UA
+    assert "github.com/anishdhandore/SanaAI" in trulyremote._UA

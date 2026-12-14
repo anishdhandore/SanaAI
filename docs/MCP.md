@@ -1,6 +1,6 @@
 # MCP server
 
-JobNavigator has an MCP server at `<dashboard>/api/mcp`. An MCP client, for example Claude Code, can do the daily work of a job search through it: searches and companies, the job feed, base and tailored resumes, cover letters and their PDFs, the Persona, applications and interviews. The dashboard is needed for the first setup (the API token, model settings) and for the items in [What stays in the dashboard](#what-stays-in-the-dashboard).
+SanaAI has an MCP server at `<dashboard>/api/mcp`. An MCP client, for example Claude Code, can do the daily work of a job search through it: searches and companies, the job feed, base and tailored resumes, cover letters and their PDFs, the Persona, applications and interviews. The dashboard is needed for the first setup (the API token, model settings) and for the items in [What stays in the dashboard](#what-stays-in-the-dashboard).
 
 The tools in the first table only read. The write tools change data, and the tools that are marked destructive replace or delete data. An MCP client asks before it calls a tool that is not read-only.
 

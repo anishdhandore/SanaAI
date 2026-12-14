@@ -98,7 +98,7 @@ export async function downloadExport(account) {
   const r = await api.get(`/accounts/${account.id}/export`, { responseType: 'blob' })
   const cd = String(r.headers?.['content-disposition'] || '')
   const m = /filename="?([^";]+)"?/.exec(cd)
-  const name = m ? m[1] : `jobnavigator-${account.name}.zip`
+  const name = m ? m[1] : `sanaai-${account.name}.zip`
   const url = URL.createObjectURL(r.data)
   const a = document.createElement('a')
   a.href = url; a.download = name

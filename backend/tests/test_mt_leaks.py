@@ -223,6 +223,8 @@ def _seed(db, account_id, ids, text, token, persona_id):
             m.ScrapeLog(id=ids["scrape_log"], search_id=ids["search"], company_id=ids["company"],
                         source="jobspy", jobs_found=3, new_jobs=1, error=text, is_warning=True,
                         source_breakdown={text: 3}),
+            m.ApplicationFile(filename=f"Resume {text}.pdf", mime="application/pdf",
+                              size=len(text) + 5, data=b"%PDF " + text.encode()),
         ])
         db.flush()
         db.add_all([

@@ -146,12 +146,9 @@ backend/cover_letter_templates/garamond/
 .claude/
 CLAUDE.md
 docs/*
-!docs/default.png
-!docs/demo.gif
-!docs/win98.png
-!docs/v1like.png
-!docs/slate.png
-!docs/board.png
+!docs/logo.png
+!docs/screenshot-light.png
+!docs/screenshot-dark.png
 !docs/GETTING-STARTED.md
 !docs/runner-containers.jpg
 !docs/runner-containers.gif

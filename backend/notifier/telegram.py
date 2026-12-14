@@ -37,7 +37,7 @@ BASE_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 
 OWN_BOT = "own"
 OWN_WEBHOOK_SECRET_KEY = "telegram_own_webhook_secret"
-NOT_LINKED_TEXT = ("This chat is not linked to a JobNavigator account. "
+NOT_LINKED_TEXT = ("This chat is not linked to a SanaAI account. "
                    "Open Settings › Notifications, press Link Telegram and send the code here.")
 
 
@@ -435,7 +435,7 @@ async def send_digest():
         ).count()
 
         text = (
-            f"📊 <b>JobNavigator Daily — {today.strftime('%b %d')}</b>\n"
+            f"📊 <b>SanaAI Daily — {today.strftime('%b %d')}</b>\n"
             f"🆕 New jobs: {new_jobs}  |  ⭐ Strong matches: {strong}\n"
             f"📬 Responses: {responses}  |  📋 Active apps: {active_apps}\n"
         )
@@ -457,7 +457,7 @@ async def send_test_message():
     if not chat_id:
         return {"error": "No chat_id configured"}
 
-    text = "🧪 <b>JobNavigator Test</b>\nTelegram integration is working!"
+    text = "🧪 <b>SanaAI Test</b>\nTelegram integration is working!"
     await _send_message(chat_id, text, **_bot(token))
 
     from backend.activity import log_activity
@@ -717,7 +717,7 @@ def link_chat(account_id, chat_id) -> tuple:
 
 
 REPLACED_TEXT = "Replaced previous chat."
-UNLINKED_NOTICE = ("This chat is no longer linked to the JobNavigator account {name}: another "
+UNLINKED_NOTICE = ("This chat is no longer linked to the SanaAI account {name}: another "
                    "chat was linked with a code from Settings. If that was not you, open Settings › "
                    "Notifications and link this chat again.")
 
@@ -831,7 +831,7 @@ async def handle_callback(callback_data: str, message_id: int = None):
     chat_account = _chat_account.get()
     if chat_account is not _NO_CHAT and callback_data.startswith(_JOB_ACTIONS):
         if chat_account is NOT_LINKED:
-            return "This chat is not linked to a JobNavigator account."
+            return "This chat is not linked to a SanaAI account."
         if account is None or account != chat_account:
             logger.warning("Telegram button refused: job not in the chat's account")
             return "That job is not in this chat's account."

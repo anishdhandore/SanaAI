@@ -51,7 +51,7 @@ async def test_payload_shape(sent):
     assert body == {"type": "event", "payload": {"website": "site-123", "hostname": "jobnavigator.local", "url": "/server",
                                                  "name": "scraper_health", "data": {"kind": "workday", "runs": 2},
                                                  "language": "en"}}
-    assert agent.startswith("Mozilla/5.0") and "JobNavigator/" in agent
+    assert agent.startswith("Mozilla/5.0") and "SanaAI/" in agent
 
 
 @pytest.mark.asyncio

@@ -1,6 +1,6 @@
 # Security
 
-JobNavigator is a personal, self-hosted project maintained on a best-effort basis. There are no security guarantees, no SLA and no bug bounty. Run it at your own risk.
+SanaAI is a personal, self-hosted project maintained on a best-effort basis. There are no security guarantees, no SLA and no bug bounty. Run it at your own risk.
 
 ## Supported versions
 
@@ -8,7 +8,7 @@ Only the latest release, best effort. Older releases get no fixes; upgrade first
 
 ## Reporting
 
-- Something sensitive (auth bypass, a leak between accounts, credential exposure, SSRF/XSS/injection): use GitHub's [private vulnerability reporting](https://github.com/vesaias/JobNavigator/security/advisories/new).
+- Something sensitive (auth bypass, a leak between accounts, credential exposure, SSRF/XSS/injection): use GitHub's [private vulnerability reporting](https://github.com/anishdhandore/SanaAI/security/advisories/new).
 - Anything else (hardening ideas, dependency bumps): a normal issue or PR.
 
 Out of scope: a compromised host, scraping-terms concerns (see [LEGAL_DISCLAIMER.md](LEGAL_DISCLAIMER.md)), upstream library bugs, rate limits or bans from third-party sites.

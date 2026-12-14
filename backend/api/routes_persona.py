@@ -70,13 +70,20 @@ def update_persona(updates: dict, db: Session = Depends(get_db)):
 
 
 # ── Import (résumé → persona) ────────────────────────────────────────────────
-# Initial population: the imported document replaces `contact` and `resume_content`;
+# Initial population: the imported document replaces `contact` (bar KEPT_ON_IMPORT) and `resume_content`;
 # the other five nodes are never touched since nothing in a résumé answers them.
 
 # The header fills contact's name/email/phone/location/social keys (and is kept as
 # `resume_content.header` too, see _resume_content_from); `current_company`
 # comes from the latest role in `experience` (see _current_company_from below), and
 # there's no title key (see autofill_schema.py ANSWER_SCHEMA), so `title` is dropped.
+# Contact keys a résumé never provides — typed by hand in the Persona editor — so an import
+# carries them over instead of wiping them with the rest of `contact`.
+KEPT_ON_IMPORT = (
+    "address_line1", "address_line2", "postal_code",
+    "school", "degree", "field_of_study", "graduation_date", "gpa",
+)
+
 _EMAIL_RE = re.compile(r"[\w.+%-]+@[\w-]+\.[\w.-]+")
 # a phone is digits with the usual separators — no letters, at least 7 digits
 _PHONE_RE = re.compile(r"^\+?[\d][\d\s().+/-]{5,}$")
@@ -225,7 +232,7 @@ def _import_summary(contact: dict, content: dict, source: str) -> dict:
 
 @router.post("/import")
 async def import_persona(request: Request, file: Optional[UploadFile] = File(None), db: Session = Depends(get_db)):
-    """Populate the persona from a base résumé (`{"resume_id": ...}`) or an uploaded résumé PDF (same parser as POST /api/resumes/import-pdf, stores nothing as a Resume row), replacing `contact` and `resume_content` wholesale while leaving the other nodes untouched."""
+    """Populate the persona from a base résumé (`{"resume_id": ...}`) or an uploaded résumé PDF (same parser as POST /api/resumes/import-pdf, stores nothing as a Resume row), replacing `contact` (except the hand-typed KEPT_ON_IMPORT keys) and `resume_content` wholesale while leaving the other nodes untouched."""
     p = _account_persona(db)
 
     if file is not None and getattr(file, "filename", None):
@@ -258,6 +265,8 @@ async def import_persona(request: Request, file: Optional[UploadFile] = File(Non
     employer = _current_company_from(content)
     if employer:
         contact["current_company"] = employer
+    old_contact = p.contact if isinstance(p.contact, dict) else {}
+    contact.update({k: old_contact[k] for k in KEPT_ON_IMPORT if k in old_contact})
 
     p.contact = contact
     p.resume_content = content

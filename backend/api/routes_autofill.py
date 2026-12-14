@@ -6,12 +6,19 @@ import re as _re
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from backend.accounts.owned import get_persona
-from backend.models.db import SessionLocal, Persona
+from sqlalchemy.orm.attributes import flag_modified
+from backend.models.db import SessionLocal, Persona, utcnow
 from backend.accounts.settings import get_setting
 from backend.analyzer.llm_client import call_autofill_llm, call_autofill_llm_stream
 from backend.analyzer.model_json import first_json_object
 from backend.analyzer.llm_logger import track_llm_call
 from backend.autofill_schema import ANSWER_SCHEMA, project_answers
+from backend.api.routes_application_file import current_file_meta
+from backend.autofill_skills import MAX_SKILLS, build_skills_prompt, parse_skills, resume_skills
+from backend.autofill_work_history import degree_aliases, education_history, work_history
+from backend.autofill_learned import (
+    build_choose_prompt, clean_questions, parse_choices, saved_answers, upsert_answer,
+)
 
 logger = logging.getLogger("jobnavigator.autofill")
 router = APIRouter(prefix="/autofill", tags=["autofill"])
@@ -276,15 +283,35 @@ def autofill_config():
             "demographics": (p.demographics if p else None) or {},
             "compensation": (p.compensation if p else None) or {},
             "preferences": (p.preferences if p else None) or {},
+            # read only for the school/degree fallback (autofill_schema.project_answers)
+            "resume_content": (p.resume_content if p else None) or {},
         }
+        qa_bank = getattr(p, "qa_bank", None) or []
+        answers = project_answers(persona)
+        option_synonyms = _json_setting(db, "autofill_option_synonyms", {})
+        # The degree is free text ("Master's"); give the extension its spellings so a
+        # dropdown of "M.S." / "M.A." / "MBA" can be matched.
+        aliases = degree_aliases(answers.get("degree", ""), persona["resume_content"])
+        if aliases and isinstance(option_synonyms, dict):
+            option_synonyms = {**option_synonyms, "degree": {answers["degree"]: aliases}}
         return {
-            "answers": project_answers(persona),
+            "answers": answers,
+            # Past jobs from the résumé, for forms that ask for each one (Workday).
+            "work_history": work_history(persona["resume_content"]),
+            # Degrees from the résumé, for forms that ask for each one (Workday).
+            "education_history": education_history(persona["resume_content"]),
+            # Questions the user answered on earlier forms (and short Q&A-bank entries),
+            # to fill the same question when no Persona field covers it.
+            "saved_answers": saved_answers(qa_bank),
             "field_patterns": _json_setting(db, "autofill_field_patterns", {}),
-            "option_synonyms": _json_setting(db, "autofill_option_synonyms", {}),
+            "option_synonyms": option_synonyms,
             "schema": ANSWER_SCHEMA,
             # Mirrors the Persona's "prefer not to answer" checkbox so the extension
             # can decline questions the Persona has no field for at all.
             "decline_self_id": bool((persona.get("demographics") or {}).get("decline_demographics")),
+            # The résumé file to attach to upload boxes (name/size only; the bytes are
+            # fetched from /api/application-file/download), or None.
+            "resume_file": current_file_meta(db),
         }
     finally:
         db.close()
@@ -363,6 +390,92 @@ def _build_autofill_prompt(body: dict, *, want_provider: bool = False) -> dict:
     suffix = _fill(suffix_template) + "\n\n" + fence_notice("APPLICATION QUESTION")
     return {"cached_prefix": cached_prefix, "suffix": suffix,
             "max_chars": max_chars, "provider": provider, "model": model}
+
+
+@router.post("/learn")
+def autofill_learn(body: dict):
+    """Save an answer the user gave on a form to the Persona's Q&A bank, replacing an
+    earlier answer to the same question, so the next form with it is filled."""
+    question = body.get("question") if isinstance(body.get("question"), str) else ""
+    answer = body.get("answer") if isinstance(body.get("answer"), str) else ""
+    db = SessionLocal()
+    try:
+        p = get_persona(db, create=True)
+        try:
+            p.qa_bank = upsert_answer(p.qa_bank or [], question, answer)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        flag_modified(p, "qa_bank")
+        p.updated_at = utcnow()
+        db.commit()
+        return {"saved": True, "count": len(p.qa_bank)}
+    finally:
+        db.close()
+
+
+@router.post("/choose")
+async def autofill_choose(body: dict):
+    """Answer the questions nothing else could, from the profile and saved answers.
+    Body: {questions: [{id, question, options?}], company?, position?}. Returns
+    {answers: {id: answer}} with only the answers that fit their question."""
+    questions = clean_questions(body.get("questions"))
+    if not questions:
+        return {"answers": {}}
+    company = str(body.get("company") or "").strip()[:120]
+    position = str(body.get("position") or "").strip()[:160]
+    db = SessionLocal()
+    try:
+        persona = get_persona(db, create=False)
+        profile_txt = _flatten_persona(persona) if persona else "(no persona)"
+        qa_txt = _flatten_qa_bank(persona.qa_bank if persona else [])
+        from backend.analyzer.llm_client import resolve_llm_config
+        _cfg = resolve_llm_config("autofill", db=db)
+        provider, model = _cfg["provider"], _cfg["model"]
+    finally:
+        db.close()
+    prompt = build_choose_prompt(profile_txt, qa_txt, company, position, questions)
+    system = "You fill in job applications truthfully from the candidate's profile, and leave blank what it doesn't support."
+    try:
+        async with track_llm_call("autofill", provider, model) as tracker:
+            resp = await call_autofill_llm(prompt, system, max_tokens=min(1500, 120 + 40 * len(questions)))
+            tracker.record(resp)
+    except Exception as e:
+        logger.error(f"autofill choose failed: {e}")
+        raise HTTPException(502, "Claude could not answer the questions") from e
+    return {"answers": parse_choices(resp.get("text") or "", questions)}
+
+
+@router.post("/skills")
+async def autofill_skills(body: dict):
+    """Skills for an application's Skills box: the résumé's skills as standard names,
+    most relevant to the role first. Body: {company?, position?, no_claude?}. Returns {skills, by}
+    where by is "claude", or "resume" when Claude couldn't answer (the plain résumé split)."""
+    company = str(body.get("company") or "").strip()[:120]
+    position = str(body.get("position") or "").strip()[:160]
+    db = SessionLocal()
+    try:
+        persona = get_persona(db, create=False)
+        resume_content = (persona.resume_content if persona else None) or {}
+        from backend.analyzer.llm_client import resolve_llm_config
+        _cfg = resolve_llm_config("autofill", db=db)
+        provider, model = _cfg["provider"], _cfg["model"]
+    finally:
+        db.close()
+    fallback = resume_skills(resume_content)[:MAX_SKILLS]
+    # no_claude: the popup's "Let Claude answer the rest" is off, so use the résumé's own list.
+    if not fallback or body.get("no_claude"):
+        return {"skills": fallback, "by": "resume"}
+    prompt = build_skills_prompt(resume_content, company, position)
+    system = "You list a candidate's skills truthfully from their résumé."
+    try:
+        async with track_llm_call("autofill", provider, model) as tracker:
+            resp = await call_autofill_llm(prompt, system, max_tokens=400)
+            tracker.record(resp)
+        chosen = parse_skills(resp.get("text") or "")
+    except Exception as e:
+        logger.warning(f"autofill skills: Claude failed, using the résumé list: {e}")
+        chosen = []
+    return {"skills": chosen, "by": "claude"} if chosen else {"skills": fallback, "by": "resume"}
 
 
 @router.post("/answer")

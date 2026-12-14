@@ -36,6 +36,12 @@ ANSWER_SCHEMA = {
     "last_name": {"node": "contact", "kind": "text"},
     "email": {"node": "contact", "kind": "text"},
     "phone": {"node": "contact", "kind": "text"},
+    # Never derived: a separate key only so "Phone Extension" stops matching "phone" and
+    # receiving the whole number. Blank unless the Persona sets one, so the box stays empty.
+    "phone_extension": {"node": "contact", "kind": "text"},
+    # Workday requires it next to the number; derived as "mobile" when a phone is known.
+    "phone_device_type": {"node": "contact", "kind": "enum",
+                          "enum": ["mobile", "landline", "work"]},
     "city": {"node": "contact", "kind": "text"},
     "state": {"node": "contact", "kind": "text"},
     "country": {"node": "contact", "kind": "text"},
@@ -43,6 +49,19 @@ ANSWER_SCHEMA = {
     "github": {"node": "contact", "kind": "text"},
     "portfolio": {"node": "contact", "kind": "text"},
     "current_company": {"node": "contact", "kind": "text"},
+    # Mailing address (persona.contact). Typed by hand: a résumé rarely carries a street
+    # address, so a résumé import keeps these (routes_persona.KEPT_ON_IMPORT).
+    "address_line1": {"node": "contact", "kind": "text"},
+    "address_line2": {"node": "contact", "kind": "text"},
+    "postal_code": {"node": "contact", "kind": "text"},
+    # Education (persona.contact), for forms that ask it as separate fields (Workday's
+    # Education step, Greenhouse/Lever custom questions). School and degree fall back to
+    # the Persona résumé's first education entry when left blank (see project_answers).
+    "school": {"node": "contact", "kind": "text"},
+    "degree": {"node": "contact", "kind": "text"},
+    "field_of_study": {"node": "contact", "kind": "text"},
+    "graduation_date": {"node": "contact", "kind": "text"},
+    "gpa": {"node": "contact", "kind": "text"},
     # Screening defaults (persona.preferences / persona.compensation)
     "willing_to_relocate": {"node": "preferences", "kind": "bool"},
     "willing_remote": {"node": "preferences", "kind": "bool"},
@@ -92,6 +111,35 @@ _DIAL_CODES = {
 }
 
 
+# Answer keys read from the Persona résumé's first (most recent) education entry when the
+# Persona leaves them blank: {answer key: key in a resume_content.education item}.
+EDUCATION_FALLBACK_KEYS = {"school": "school", "degree": "degree"}
+
+
+def _first_education(resume_content) -> dict:
+    """The first education entry of a Persona's resume_content, or {} when there is none
+    or the node is malformed (imports and hand-written payloads can hold any shape)."""
+    if not isinstance(resume_content, dict):
+        return {}
+    entries = resume_content.get("education")
+    if not isinstance(entries, list) or not entries or not isinstance(entries[0], dict):
+        return {}
+    return entries[0]
+
+
+URL_KEYS = ("linkedin", "github", "portfolio")
+
+
+def full_url(value: str) -> str:
+    """'linkedin.com/in/x' -> 'https://www.linkedin.com/in/x'; leaves full URLs alone."""
+    v = value.strip()
+    if not v or " " in v or "://" in v:
+        return v
+    if v.lower().startswith("linkedin.com"):
+        v = "www." + v
+    return "https://" + v
+
+
 def project_answers(persona: dict) -> dict:
     """Flatten persona nodes into {canonical_key: value}, omitting blank (None/whitespace) values;
     explicit booleans (incl. False) are always kept as real answers."""
@@ -112,6 +160,18 @@ def project_answers(persona: dict) -> dict:
     if demo.get("decline_demographics"):
         for key in DEMOGRAPHIC_ENUM_KEYS:
             out.setdefault(key, "decline")
+    # Derived: school / degree from the résumé's latest education entry, so a Persona
+    # imported from a résumé answers them without retyping. A typed value always wins.
+    edu = _first_education(persona.get("resume_content"))
+    for key, edu_key in EDUCATION_FALLBACK_KEYS.items():
+        val = edu.get(edu_key)
+        if key not in out and isinstance(val, str) and val.strip():
+            out[key] = val.strip()
+    # Profile links as full URLs: Workday rejects "linkedin.com/in/x" ("Invalid
+    # LinkedIn URL") and wants "https://www.linkedin.com/in/x".
+    for key in URL_KEYS:
+        if isinstance(out.get(key), str):
+            out[key] = full_url(out[key])
     # Derived: a combined full name for forms with a single name field (Lever,
     # some Workday) rather than separate first/last inputs.
     if "first_name" in out and "last_name" in out and "full_name" not in out:
@@ -124,6 +184,8 @@ def project_answers(persona: dict) -> dict:
     # a separate country-code selector + a number field. Strip the country dial
     # code (resolved from the answer's country) off a leading '+..' number.
     ph = (out.get("phone") or "").strip()
+    if ph:
+        out.setdefault("phone_device_type", "mobile")
     if ph and "phone_national" not in out:
         cc = _DIAL_CODES.get((out.get("country") or "").strip().lower())
         if ph.startswith("+"):

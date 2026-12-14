@@ -51,6 +51,8 @@ services:
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       JN_RUNNER_MANAGEMENT: ${JN_RUNNER_MANAGEMENT:-1}
       JN_RUNNER_MANAGER_URL: http://runner-manager:8000
+      # SanaAI sends no telemetry: locked off unless .env says otherwise
+      JN_TELEMETRY: ${JN_TELEMETRY:-off}
     ports:
       - "127.0.0.1:8000:8000"   # everything external goes through Caddy on :80; the raw API stays on loopback
     depends_on:

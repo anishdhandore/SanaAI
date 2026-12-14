@@ -205,7 +205,7 @@ class _FakeClient:
 
 
 def test_user_agent_identifies_the_project():
-    assert "github.com/vesaias/JobNavigator" in caribbeanjobs._UA
+    assert "github.com/anishdhandore/SanaAI" in caribbeanjobs._UA
 
 
 def test_retry_after_parses_and_caps():

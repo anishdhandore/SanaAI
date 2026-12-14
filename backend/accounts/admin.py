@@ -409,7 +409,7 @@ def _delete_plan():
         ("tracer_clicks", m.TracerClickEvent), ("tracer_links", m.TracerLink),
         ("interviews", m.Interview), ("applications", m.Application),
         ("cover_letters", m.CoverLetter), ("resumes", m.Resume),
-        ("job_locations", m.JobLocation), ("llm_calls", m.LlmCallLog),
+        ("application_files", m.ApplicationFile), ("job_locations", m.JobLocation), ("llm_calls", m.LlmCallLog),
         ("job_runs", m.JobRun), ("scrape_log", m.ScrapeLog), ("activity_log", m.ActivityLog),
         ("jobs", m.Job), ("searches", m.Search), ("companies", m.Company),
         ("persona", m.Persona), ("settings", m.Setting), ("section_policies", m.SectionPolicy),

@@ -40,6 +40,9 @@ const GROUPS = [
     ['contact', 'last_name', 'Last name', 'text'],
     ['contact', 'email', 'Email', 'text'],
     ['contact', 'phone', 'Phone', 'text'],
+    ['contact', 'address_line1', 'Street address', 'text', { wide: true }],
+    ['contact', 'address_line2', 'Apt / suite', 'text'],
+    ['contact', 'postal_code', 'ZIP / postal code', 'text'],
     ['contact', 'city', 'City', 'text'],
     ['contact', 'state', 'State', 'text'],
     ['contact', 'country', 'Country', 'text'],
@@ -47,6 +50,15 @@ const GROUPS = [
     ['contact', 'linkedin', 'LinkedIn', 'text'],
     ['contact', 'github', 'GitHub', 'text'],
     ['contact', 'portfolio', 'Portfolio URL', 'text', { wide: true }],
+  ]],
+  // School and degree fall back to the résumé's first education entry when blank
+  // (backend/autofill_schema.py EDUCATION_FALLBACK_KEYS); the box shows that value greyed.
+  ['education', 'Education', [
+    ['contact', 'school', 'School / university', 'text', { wide: true, resumeFallback: 'school' }],
+    ['contact', 'degree', 'Degree', 'text', { resumeFallback: 'degree' }],
+    ['contact', 'field_of_study', 'Field of study / major', 'text'],
+    ['contact', 'graduation_date', 'Graduation date', 'text'],
+    ['contact', 'gpa', 'GPA', 'text'],
   ]],
   ['demographics', 'Demographics · EEO', [
     ['demographics', 'gender', 'Gender', 'enum', { options: GENDER }],
@@ -93,7 +105,11 @@ const UNSET = '__unset__'
 // {"<question>": "<answer>"} maps (expand to one pair per key). Read both, always write canonical, skipping entries with nothing editable.
 const toPairs = (e) => {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return []
-  if ('question' in e || 'answer' in e) return [{ question: e.question == null ? '' : String(e.question), answer: e.answer == null ? '' : String(e.answer) }]
+  if ('question' in e || 'answer' in e) {
+    const pair = { question: e.question == null ? '' : String(e.question), answer: e.answer == null ? '' : String(e.answer) }
+    // 'learned': the extension saved it when you answered the question on a form
+    return [e.source === 'learned' ? { ...pair, source: 'learned' } : pair]
+  }
   return Object.keys(e).filter((k) => k !== '').map((k) => ({ question: k, answer: String(e[k] ?? '') }))
 }
 
@@ -110,8 +126,18 @@ function Picker({ value, options, onChange, placeholder = '—', ariaLabel }) {
   )
 }
 
+// The value autofill falls back to for a blank education field: the résumé's first
+// education entry (mirrors backend/autofill_schema.py _first_education).
+function resumeEducationValue(nodes, key) {
+  const entries = nodes?.resume_content?.education
+  const first = Array.isArray(entries) ? entries[0] : null
+  const v = first && typeof first === 'object' ? first[key] : ''
+  return typeof v === 'string' ? v.trim() : ''
+}
+
 function AutofillField({ node, fkey, label, kind, opts, nodes, write }) {
   const val = (nodes[node] || {})[fkey]
+  const fallback = opts?.resumeFallback ? resumeEducationValue(nodes, opts.resumeFallback) : ''
   if (kind === 'check') {
     const on = !!val
     return (
@@ -128,7 +154,9 @@ function AutofillField({ node, fkey, label, kind, opts, nodes, write }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, gridColumn: opts?.wide ? 'span 2' : 'auto' }}>
       <Label style={FIELD_LABEL} title={label}>{label}</Label>
       {kind === 'text' ? (
-        <Input value={val ?? ''} onChange={(v) => write(node, fkey, v)} ariaLabel={label} />
+        <Input value={val ?? ''} onChange={(v) => write(node, fkey, v)} ariaLabel={label}
+          placeholder={fallback ? `From résumé: ${fallback}` : undefined}
+          title={fallback ? 'Left blank, autofill uses this from your résumé. Type to override.' : undefined} />
       ) : kind === 'bool' ? (
         <Picker value={val === true ? 'yes' : val === false ? 'no' : undefined} options={YESNO} ariaLabel={label}
           onChange={(v) => write(node, fkey, v === undefined ? undefined : v === 'yes')} />
@@ -251,7 +279,7 @@ export default function Persona() {
   // A pair with neither half filled is not an answer (POST /persona/qa-bank rejects it
   // with a 400) — keep it locally so the row stays editable, but leave it out of the PATCH.
   const writeQa = (list) => {
-    const rows = list.map((e) => ({ question: e.question || '', answer: e.answer || '' }))
+    const rows = list.map((e) => ({ question: e.question || '', answer: e.answer || '', ...(e.source ? { source: e.source } : {}) }))
     saveNode('qa_bank', rows, rows.filter((e) => e.question.trim() || e.answer.trim()))
   }
   // the removal toast fires up to 5s later, so re-insert into the list as it is
@@ -372,7 +400,7 @@ export default function Persona() {
         {/* right — the autofill nodes + the Q&A bank */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <ColumnHead title="Autofill content"
-            help="Details used to fill application forms: contact, work authorization, EEO answers, salary and reusable screener answers. Not used for résumés or scoring." />
+            help="Details used to fill application forms: contact and address, education, work authorization, EEO answers, salary and reusable screener answers. Not used for résumés or scoring." />
           <div className="v2-scroll" style={{ flex: 1, overflow: 'auto', padding: '0 26px 24px', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
             {GROUPS.map(([id, title, fields]) => {
               const open = groups.has(id)
@@ -402,7 +430,7 @@ export default function Persona() {
             <div style={{ border: '1px solid var(--amber-line)', borderRadius: 'var(--radius-card)', background: 'var(--amber-bg)', display: 'flex', flexDirection: 'column' }}>
               <SectionHead card open={groups.has('qa')} onToggle={() => toggleGroup('qa')} hover="v2-qahead" style={{ padding: '11px 14px' }}>
                 <span style={{ flex: '0 0 auto', fontSize: 13, fontWeight: 600 }}>Q&amp;A bank</span>
-                <Helper style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>reusable screener answers</Helper>
+                <Helper style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>filled into forms, and learned as you answer new questions</Helper>
                 <Helper size="xs" style={{ flex: '0 0 auto' }}>{qa.length} answer{qa.length === 1 ? '' : 's'}</Helper>
               </SectionHead>
               {groups.has('qa') && (
@@ -413,9 +441,10 @@ export default function Persona() {
                       {/* BulletText needs a ROW flex parent — in a column parent, flex:1 drives
                           height instead of width and clips the answer to one line */}
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                        <div style={{ flex: '0 0 auto', display: 'flex', minWidth: 0 }}>
+                        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
                           <BulletText bold lh="19px" value={e.question} placeholder="Question as the form asks it…"
                             onChange={(v) => writeQa(qa.map((x, j) => (j === i ? { ...x, question: v } : x)))} />
+                          {e.source === 'learned' && <Helper size="xs" style={{ flex: '0 0 auto' }} title="Saved by the extension when you answered this on an application">from a form</Helper>}
                         </div>
                         <div style={{ flex: '0 0 auto', display: 'flex', minWidth: 0 }}>
                           <BulletText lh="19px" value={e.answer} placeholder="Your reusable answer…"
@@ -425,7 +454,7 @@ export default function Persona() {
                       <RemoveX onClick={() => removeQa(i)} title="Remove answer" lh="19px" />
                     </div>
                   ))}
-                  {qa.length === 0 && <Helper>No saved answers yet — the extension can add them as you apply.</Helper>}
+                  {qa.length === 0 && <Helper>No saved answers yet. When you answer a question the extension left blank, it saves your answer here and fills it next time.</Helper>}
                   <DashedAdd onClick={() => writeQa([...qa, { question: '', answer: '' }])}>+ Add answer</DashedAdd>
                 </div>
               )}

@@ -13,7 +13,7 @@ from backend.telemetry import level as L
 logger = logging.getLogger("jobnavigator.telemetry")
 
 UMAMI_HOST = "https://a.viktoresadze.com"
-UMAMI_WEBSITE_ID = "2e5ee60a-d056-47cc-86d8-e9b3ab51fede"   # Umami › Settings › Websites › JobNavigator app; empty = nothing is sent
+UMAMI_WEBSITE_ID = ""   # SanaAI has no telemetry endpoint; empty = nothing is sent
 HOSTNAME = "jobnavigator.local"   # never the install's own domain (Umami wants a dotted name)
 TIMEOUT = 10.0
 _transport = None           # tests put an httpx.MockTransport here
@@ -23,7 +23,7 @@ def _user_agent() -> str:
     from backend.version import APP_VERSION
     # browser-like, so Umami's bot filter keeps server events (job-ops does the same)
     return ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-            f"Chrome/130.0 Safari/537.36 JobNavigator/{APP_VERSION}")
+            f"Chrome/130.0 Safari/537.36 SanaAI/{APP_VERSION}")
 
 
 PAGE_VIEW = "page_view"   # sent to Umami as a page view (no event name), not as an event

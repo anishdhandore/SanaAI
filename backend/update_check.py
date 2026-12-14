@@ -1,4 +1,4 @@
-"""Is a newer JobNavigator available? Read-only: it reports, it never updates.
+"""Is a newer SanaAI available? Read-only: it reports, it never updates.
 
 The owner picks one mode (install setting `update_check_mode`):
 
@@ -31,7 +31,7 @@ from backend.version import APP_VERSION
 
 logger = logging.getLogger("jobnavigator.update_check")
 
-DEFAULT_REPO = "vesaias/JobNavigator"
+DEFAULT_REPO = "anishdhandore/SanaAI"
 BRANCH = "main"
 MODES = ("release", "commit", "off")
 DEFAULT_MODE = "off"   # the owner opts in, as for telemetry
@@ -41,7 +41,7 @@ CACHE_SECONDS = 6 * 3600
 ERROR_SECONDS = 15 * 60
 FORCE_SECONDS = 60
 # No token, no install data: the User-Agent names the app, not the install.
-_HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "JobNavigator-update-check",
+_HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "SanaAI-update-check",
             "X-GitHub-Api-Version": "2022-11-28"}
 
 REPO_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
@@ -131,8 +131,8 @@ async def check_release(client: httpx.AsyncClient, repo: str, commit: Optional[s
     return _result(
         "release", repo, commit, update_available=newer, url=data.get("html_url"),
         latest={"version": latest, "commit": None, "date": data.get("published_at"), "url": data.get("html_url")},
-        message=(f"JobNavigator {latest} is available (this install runs {APP_VERSION})." if newer
-                 else f"JobNavigator {APP_VERSION} is the latest release."),
+        message=(f"SanaAI {latest} is available (this install runs {APP_VERSION})." if newer
+                 else f"SanaAI {APP_VERSION} is the latest release."),
     )
 
 

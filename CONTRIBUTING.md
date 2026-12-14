@@ -5,8 +5,8 @@ PRs welcome. No formal process: open a PR, we iterate.
 ## Setup
 
 ```bash
-git clone https://github.com/vesaias/JobNavigator.git
-cd JobNavigator
+git clone https://github.com/anishdhandore/SanaAI.git
+cd SanaAI
 cp .env.example .env
 docker compose up --build -d          # dashboard at http://localhost, blank key on first run
 ```

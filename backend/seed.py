@@ -11,6 +11,63 @@ from backend.analyzer.llm_client import LOCAL_LLM_URLS, REASONING_EFFORTS
 logger = logging.getLogger("jobnavigator.seed")
 
 
+# US state / DC / PR codes and names, for the autofill_option_synonyms "state" entry.
+_US_STATES = (
+    ("AL", "Alabama"),
+    ("AK", "Alaska"),
+    ("AZ", "Arizona"),
+    ("AR", "Arkansas"),
+    ("CA", "California"),
+    ("CO", "Colorado"),
+    ("CT", "Connecticut"),
+    ("DE", "Delaware"),
+    ("DC", "District of Columbia"),
+    ("FL", "Florida"),
+    ("GA", "Georgia"),
+    ("HI", "Hawaii"),
+    ("ID", "Idaho"),
+    ("IL", "Illinois"),
+    ("IN", "Indiana"),
+    ("IA", "Iowa"),
+    ("KS", "Kansas"),
+    ("KY", "Kentucky"),
+    ("LA", "Louisiana"),
+    ("ME", "Maine"),
+    ("MD", "Maryland"),
+    ("MA", "Massachusetts"),
+    ("MI", "Michigan"),
+    ("MN", "Minnesota"),
+    ("MS", "Mississippi"),
+    ("MO", "Missouri"),
+    ("MT", "Montana"),
+    ("NE", "Nebraska"),
+    ("NV", "Nevada"),
+    ("NH", "New Hampshire"),
+    ("NJ", "New Jersey"),
+    ("NM", "New Mexico"),
+    ("NY", "New York"),
+    ("NC", "North Carolina"),
+    ("ND", "North Dakota"),
+    ("OH", "Ohio"),
+    ("OK", "Oklahoma"),
+    ("OR", "Oregon"),
+    ("PA", "Pennsylvania"),
+    ("RI", "Rhode Island"),
+    ("SC", "South Carolina"),
+    ("SD", "South Dakota"),
+    ("TN", "Tennessee"),
+    ("TX", "Texas"),
+    ("UT", "Utah"),
+    ("VT", "Vermont"),
+    ("VA", "Virginia"),
+    ("WA", "Washington"),
+    ("WV", "West Virginia"),
+    ("WI", "Wisconsin"),
+    ("WY", "Wyoming"),
+    ("PR", "Puerto Rico"),
+)
+
+
 DEFAULT_SETTINGS = {
     "fit_score_threshold": ("60", "Minimum fit score to trigger Telegram alert"),
     "scrape_interval_minutes": ("60", "How often the job checker runs"),
@@ -55,7 +112,7 @@ DEFAULT_SETTINGS = {
     "telemetry_level": ("", "Telemetry: full (Yes) or essentials; empty = not asked yet"),
     # update_check.py: read-only check against GitHub; it never updates anything
     "update_check_mode": ("off", "Update check: off (default), release (latest GitHub release) or commit (head of main)"),
-    "update_check_repo": ("vesaias/JobNavigator", "GitHub repository (owner/name) the update check reads"),
+    "update_check_repo": ("anishdhandore/SanaAI", "GitHub repository (owner/name) the update check reads"),
     "backup_cron": ("0 3 * * *", "Backup cron schedule (min hour day month dow). Empty = disabled"),
     "scoring_rubric": ("Score each resume using these criteria (each 0-20, sum to 0-100):\n1. SKILLS MATCH (weight: 20): How many required technical skills/tools does the candidate have?\n2. EXPERIENCE LEVEL (weight: 20): Does seniority/years match? (entry-level resume for senior role = low)\n3. DOMAIN FIT (weight: 20): Has the candidate worked in the same industry/domain?\n4. ROLE ALIGNMENT (weight: 20): Does the candidate's career trajectory match this role type?\n5. REQUIREMENTS MET (weight: 20): Does the candidate meet stated requirements (education, certs, clearance)?\n\nUse the FULL 0-100 range. 90+ = perfect match. 50-70 = decent with gaps. Below 30 = poor match.\nAvoid clustering scores — differentiate meaningfully between resumes and jobs.", "Editable resume scoring rubric"),
     "scoring_output_light": ('Return ONLY this JSON:\n{\n  "scores": {CV_NAMES_HERE: 0-100},\n  "best_cv": "CV_NAME"\n}', "Light scoring output schema"),
@@ -250,14 +307,17 @@ DEFAULT_SETTINGS = {
         "transgender": ["transgender", "identify as transgender", "trans"],
         "sexual_orientation": ["sexual orientation", "your sexual orientation", "how do you identify your sexual"],
         "authorized_us": ["authorized to work", "legally authorized", "work authorization"],
-        "requires_sponsorship_now": ["require sponsorship", "need sponsorship", "visa sponsorship", "require immigration", "immigration sponsorship"],
+        "requires_sponsorship_now": ["require sponsorship", "need sponsorship", "visa sponsorship", "require immigration", "immigration sponsorship", "sponsor an immigration case", "to sponsor you", "sponsor your visa", "company sponsorship", "employer sponsorship"],
         "requires_sponsorship_future": ["future sponsorship", "sponsorship in the future"],
         "over_18": ["over 18", "at least 18", "18 years of age"],
-        "first_name": ["first name", "given name"],
+        "first_name": ["first name", "given name", "preferred name"],
         "last_name": ["last name", "surname", "family name"],
         "full_name": ["full name", "your name", "legal name"],
-        "email": ["email"],
+        # "email address" outranks address_line1's bare "address" (longest match wins)
+        "email": ["email", "email address", "e-mail", "e-mail address"],
         "phone": ["phone", "mobile", "telephone"],
+        "phone_extension": ["extension", "phone extension", "ext"],
+        "phone_device_type": ["phone device type", "phone type", "device type"],
         "city": ["city", "current location", "location"],
         "state": ["state", "province"],
         "country": ["country"],
@@ -265,15 +325,35 @@ DEFAULT_SETTINGS = {
         "github": ["github"],
         "portfolio": ["portfolio", "personal website", "website"],
         "current_company": ["current company", "current employer"],
-        "willing_to_relocate": ["relocate", "willing to relocate"],
+        "willing_to_relocate": ["relocate", "willing to relocate", "open to relocation", "open to relocating"],
         "willing_remote": ["work remotely", "remote work"],
         "desired_salary": ["desired salary", "salary expectation", "expected salary", "compensation expectation"],
         "notice_period": ["notice period"],
         "earliest_start": ["start date", "available to start", "earliest start"],
         "referral_source": ["referral source", "referred by"],
         "how_did_you_hear": ["how did you hear"],
+        # no bare "address": Workday ids such as "address--city" would pull City here
+        "address_line1": ["address line 1", "address 1", "street address", "street",
+                          "mailing address", "home address", "current address", "residential address"],
+        "address_line2": ["address line 2", "address 2", "apartment", "apt", "apt suite", "apartment suite"],
+        "postal_code": ["zip", "zip code", "zipcode", "postal code", "postal", "postcode"],
+        "school": ["school", "university", "college", "institution", "school name", "university name"],
+        "degree": ["degree", "degree type", "highest degree", "level of education",
+                   "highest level of education", "education level"],
+        "field_of_study": ["field of study", "area of study", "your major", "academic major", "major field"],
+        "graduation_date": ["graduation", "graduation date", "graduation year", "expected graduation",
+                            "year of graduation", "date of graduation"],
+        "gpa": ["gpa", "grade point average", "cumulative gpa"],
     }), "Editable dictionary: canonical autofill key -> list of label synonyms used to match a form field to an answer"),
     "autofill_option_synonyms": (json.dumps({
+        # A Persona state written as a US code ("CA") picks the full name forms list
+        # ("California"); an exact option wins over one containing it (Kansas/Arkansas).
+        "state": {code: [name.lower()] for code, name in _US_STATES},
+        "phone_device_type": {
+            "mobile": ["mobile", "cell", "cellular", "cell phone"],
+            "landline": ["landline", "home"],
+            "work": ["work", "office", "business"],
+        },
         "veteran_status": {
             "protected_veteran": ["i am a protected veteran", "identify as one or more", "yes"],
             "not_protected_veteran": ["not a protected veteran", "not a veteran", "no"],
@@ -1917,8 +1997,31 @@ def migrate_h1b_to_visa_cache(db):
         db.commit()
 
 
+# Synonyms appended to a key an install already has, where a later key's new pattern would
+# otherwise steal its labels: address_line1's bare "address" would win "Email Address" over
+# "email". Added when missing (after the user's own, which keep their order); a user who
+# deletes one gets it back at the next start, since nothing records the deletion.
+_ADDED_FIELD_SYNONYMS = {
+    "email": ["email address", "e-mail", "e-mail address"],
+    # Greenhouse asks "require <Company> to sponsor an immigration case", with the
+    # company name between the words the older phrases expect side by side.
+    "requires_sponsorship_now": ["sponsor an immigration case", "to sponsor you", "sponsor your visa",
+                                 # Ashby: "Will you require company sponsorship now or in the future…"
+                                 "company sponsorship", "employer sponsorship"],
+    # "Do you reside within commuting distance or are you open to relocation to…"
+    "willing_to_relocate": ["open to relocation", "open to relocating"],
+    # "Preferred Name" is the name you go by: your first name.
+    "first_name": ["preferred name"],
+}
+# Synonyms taken back out of a stored key because they mis-match real forms: a bare
+# "address" (briefly seeded) put the street into Workday's City box ("address--city").
+_REMOVED_FIELD_SYNONYMS = {
+    "address_line1": ["address"],
+}
+
+
 def migrate_autofill_dicts(db):
-    """Merge newly-added canonical keys into autofill_field_patterns/autofill_option_synonyms without clobbering the user's edits (only missing top-level keys are added)."""
+    """Merge newly-added canonical keys into autofill_field_patterns/autofill_option_synonyms without clobbering the user's edits (only missing top-level keys are added), and append the few `_ADDED_FIELD_SYNONYMS` an existing key needs."""
     for setting_key in ("autofill_field_patterns", "autofill_option_synonyms"):
         default_json = DEFAULT_SETTINGS.get(setting_key, ("{}", ""))[0]
         try:
@@ -1938,9 +2041,31 @@ def migrate_autofill_dicts(db):
                 if k not in stored:
                     stored[k] = v
                     changed = True
+            if setting_key == "autofill_field_patterns":
+                changed = _add_field_synonyms(stored) or changed
             if changed:
                 row.value = json.dumps(stored)
     db.commit()
+
+
+def _add_field_synonyms(stored: dict) -> bool:
+    """Append each missing `_ADDED_FIELD_SYNONYMS` entry to its key's list in `stored` (a
+    key the user removed or turned into a non-list is left alone); True when anything changed."""
+    changed = False
+    for key, synonyms in _ADDED_FIELD_SYNONYMS.items():
+        current = stored.get(key)
+        if not isinstance(current, list):
+            continue
+        missing = [s for s in synonyms if s not in current]
+        if missing:
+            stored[key] = current + missing
+            changed = True
+    for key, synonyms in _REMOVED_FIELD_SYNONYMS.items():
+        current = stored.get(key)
+        if isinstance(current, list) and any(s in current for s in synonyms):
+            stored[key] = [s for s in current if s not in synonyms]
+            changed = True
+    return changed
 
 
 def migrate_dedup_tracking_params(db):

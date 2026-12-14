@@ -73,7 +73,7 @@ describe('TelemetryAsk', () => {
   it('says why in the passive voice', async () => {
     api.get.mockResolvedValue({ data: state() })
     render(<TelemetryAsk />)
-    expect(await screen.findByText(/^This data is collected to improve JobNavigator/)).toBeTruthy()
+    expect(await screen.findByText(/^This data is collected to improve SanaAI/)).toBeTruthy()
   })
 })
 

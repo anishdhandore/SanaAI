@@ -377,7 +377,7 @@ def test_button_from_an_unlinked_chat_does_nothing(client, test_db, accounts, ca
     set_setting(test_db, "telegram_webhook_secret", SECRET)
     job_id = make_job(test_db).id
     _hook(client, _press(999, f"save_{job_id}"))
-    assert _answers(calls) == ["This chat is not linked to a JobNavigator account."]
+    assert _answers(calls) == ["This chat is not linked to a SanaAI account."]
     assert _status(test_db, job_id) == "new"
 
 
@@ -399,7 +399,7 @@ def test_a_member_on_its_own_bot_is_not_routed_on_the_household_bot(client, test
     with use_account(b):
         job_id = make_job(test_db).id
     _hook(client, _press(222, f"save_{job_id}"))
-    assert _answers(calls) == ["This chat is not linked to a JobNavigator account."]
+    assert _answers(calls) == ["This chat is not linked to a SanaAI account."]
     assert _status(test_db, job_id) == "new"
 
 
@@ -445,7 +445,7 @@ def test_own_bot_buttons_act_only_in_the_members_chat_on_its_jobs(client, test_d
     _hook(client, _press(222, f"skip_{owners}"), path, secret="member-secret")
     _hook(client, _press(999, f"skip_{mine}"), path, secret="member-secret")
     assert _answers(calls) == ["Job skipped.", "That job is not in this chat's account.",
-                               "This chat is not linked to a JobNavigator account."]
+                               "This chat is not linked to a SanaAI account."]
     assert all(url.startswith("https://api.telegram.org/botmember-token/") for url, _ in calls)
     assert _status(test_db, owners) == "new"
 

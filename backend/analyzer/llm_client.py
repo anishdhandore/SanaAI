@@ -275,7 +275,7 @@ async def _stream_claude(prompt, system, model, api_key, max_tokens, cached_pref
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 # OpenRouter app attribution (lists the app on openrouter.ai/apps); ignored by other endpoints.
-OPENROUTER_HEADERS = {"HTTP-Referer": "https://github.com/vesaias/JobNavigator", "X-Title": "JobNavigator"}
+OPENROUTER_HEADERS = {"HTTP-Referer": "https://github.com/anishdhandore/SanaAI", "X-Title": "SanaAI"}
 
 # OpenCode Go is a subscription whose models are served over an HTTP API
 # (https://opencode.ai/zen/go/v1) with a Go API key. Go asks each client to identify itself with
@@ -284,7 +284,7 @@ OPENROUTER_HEADERS = {"HTTP-Referer": "https://github.com/vesaias/JobNavigator",
 # user agent is what the docs warn against.
 # The current Go docs list https://opencode.ai/inference/go/openai/v1 (chat) and /inference/go/v1/models.
 OPENCODE_GO_BASE_URL = "https://opencode.ai/zen/go/v1"
-OPENCODE_USER_AGENT = "JobNavigator/1.0 (+https://github.com/vesaias/JobNavigator)"
+OPENCODE_USER_AGENT = "SanaAI/1.0 (+https://github.com/anishdhandore/SanaAI)"
 # One session id per (account, feature): stable while the backend runs, so a feature's repeated
 # prompts (the same résumé prefix) route and cache together, and never shared between accounts.
 # The namespace is random per process, so the ids say nothing about the install.

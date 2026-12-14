@@ -15,7 +15,7 @@ import './theme.css'
 // Announcement copy is versioned, not evergreen: the seen-mark carries the
 // release it was written for, so the next release can raise a new one by
 // bumping the constant in App.jsx rather than by clearing anybody's storage.
-export const RELEASE_NOTES_URL = 'https://github.com/vesaias/JobNavigator/blob/main/CHANGELOG.md'
+export const RELEASE_NOTES_URL = 'https://github.com/anishdhandore/SanaAI/blob/main/CHANGELOG.md'
 
 const TITLE_ID = 'jn-newui-title'
 
@@ -36,13 +36,13 @@ export default function NewUiModal({ onClose }) {
     // Same contract as WelcomeModal: scrim click and Escape both close, and the
     // Escape listener is registered in the CAPTURE phase because this overlay
     // mounts above a screen that already claimed the key (R4-E2E-01).
-    <ModalPanel width={460} title="Welcome to the new JobNavigator" onClose={onClose} escapeCapture zIndex={9998}
+    <ModalPanel width={460} title="Welcome to the new SanaAI" onClose={onClose} escapeCapture zIndex={9998}
       labelledBy={TITLE_ID}
       scrimProps={{ className: 'jn-v2', ...themeAttrs(look) }}
       scrimStyle={{ padding: 16 }}
       style={{ maxWidth: '100%', overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '20px 24px 4px' }}>
-        <Heading size={19} id={TITLE_ID}>Welcome to the new JobNavigator</Heading>
+        <Heading size={19} id={TITLE_ID}>Welcome to the new SanaAI</Heading>
         <IconButton title="Close" onClick={onClose} style={{ marginLeft: 'auto' }}>✕</IconButton>
       </div>
 

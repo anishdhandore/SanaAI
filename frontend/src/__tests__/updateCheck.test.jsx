@@ -8,8 +8,8 @@ vi.mock('../api', () => ({ default: { get: vi.fn() } }))
 import api from '../api'
 import { updateSummary, useUpdateNotice } from '../UpdateCheck'
 
-const RELEASE = { mode: 'release', repo: 'vesaias/JobNavigator', update_available: true, latest: { version: '3.2' }, url: 'https://x/rel', owner: true }
-const COMMITS = { mode: 'commit', repo: 'vesaias/JobNavigator', branch: 'main', update_available: true, behind_by: 5, latest: { commit: 'b'.repeat(40) }, owner: true }
+const RELEASE = { mode: 'release', repo: 'anishdhandore/SanaAI', update_available: true, latest: { version: '3.2' }, url: 'https://x/rel', owner: true }
+const COMMITS = { mode: 'commit', repo: 'anishdhandore/SanaAI', branch: 'main', update_available: true, behind_by: 5, latest: { commit: 'b'.repeat(40) }, owner: true }
 
 describe('updateSummary', () => {
   it('is null when nothing is new or the check is undecided', () => {
@@ -18,7 +18,7 @@ describe('updateSummary', () => {
     expect(updateSummary({ ...COMMITS, update_available: null })).toBeNull()
   })
   it('names the release or counts the commits', () => {
-    expect(updateSummary(RELEASE)).toBe('JobNavigator 3.2 is available')
+    expect(updateSummary(RELEASE)).toBe('SanaAI 3.2 is available')
     expect(updateSummary(COMMITS)).toBe('5 new commits on main')
     expect(updateSummary({ ...COMMITS, behind_by: 1 })).toBe('1 new commit on main')
   })
@@ -32,7 +32,7 @@ describe('useUpdateNotice', () => {
     const push = vi.fn()
     renderHook(() => useUpdateNotice(push))
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1))
-    expect(push.mock.calls[0][0].msg).toContain('JobNavigator 3.2 is available')
+    expect(push.mock.calls[0][0].msg).toContain('SanaAI 3.2 is available')
     renderHook(() => useUpdateNotice(push))
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
     expect(push).toHaveBeenCalledTimes(1)

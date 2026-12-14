@@ -1,224 +1,181 @@
-# JobNavigator
+<p align="center">
+  <img src="docs/logo.png" alt="SanaAI" width="104" height="104">
+</p>
 
-<h3 align="center"><a href="https://vesaias.github.io/JobNavigator-demo/">JobNavigator Demo</a></h3>
-
-**Self-hosted, multi-account job-hunt automation.**
-
-Scrape career pages and aggregators, score jobs against your résumés with an LLM, tailor résumés and cover letters, auto-fill applications from your persona, get Telegram alerts, track every application. One install serves one person or a household: up to five accounts, each with its own jobs, résumés, settings and optional PIN, sharing one scrape.
-
-**Updating from 2.x**
-
-Follow steps here manually or ask AI to: [Upgrading from 2.x](CHANGELOG.md#upgrading-from-2x)
+<h1 align="center">SanaAI</h1>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="JobNavigator — feed, scoring, tailoring, applications" width="100%">
+  <b>Your own AI job-search assistant.</b><br>
+  It finds jobs, scores them against your résumé, tailors your applications,<br>
+  and fills in the application forms for you — on your own machine.
 </p>
 
 <p align="center">
-  <a href="docs/board.png"><img src="docs/board.png" alt="Green Paper theme" width="24%"></a>
-  <a href="docs/slate.png"><img src="docs/slate.png" alt="Stone theme" width="24%"></a>
-  <a href="docs/v1like.png"><img src="docs/v1like.png" alt="V1 Style theme" width="24%"></a>
-  <a href="docs/win98.png"><img src="docs/win98.png" alt="Windows 98 theme" width="24%"></a>
-  <br>
-  <sub>Five themes, each in light and dark: Paper (above), Green Paper, Stone, V1 Style, Windows 98.</sub>
+  <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-4a3fb0">
+  <img alt="Self-hosted with Docker" src="https://img.shields.io/badge/self--hosted-Docker-26215c">
+  <img alt="Chrome extension" src="https://img.shields.io/badge/Chrome-extension-f2b544">
+  <img alt="Works with Claude" src="https://img.shields.io/badge/AI-Claude%20%7C%20OpenAI%20%7C%20local-7166c6">
 </p>
 
-## How It Works
+<p align="center">
+  <img src="docs/screenshot-light.png" alt="SanaAI's job feed: scored roles on the left, the selected posting on the right" width="100%">
+</p>
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                               JOB DISCOVERY                                 │
-│                                                                             │
-│   Career Pages          │  Aggregators            │  Chrome Extension       │
-│                         │                         │                         │
-│   Any site via          │  JobSpy: LinkedIn,      │  Passive LinkedIn       │
-│   Playwright            │  Indeed, ZipRecruiter,  │  capture while          │
-│                         │  Google Jobs            │  browsing               │
-│   13 ATS endpoints:     │                         │                         │
-│   Workday, Greenhouse   │  LinkedIn Personal      │  Auto-fill based on     │
-│   Lever, Ashby,         │  collections            │  your persona input     │
-│   Oracle, Phenom,       │  Apify (paid boards)    │  and question bank      │
-│   TalentBrew, Rippling  │  Jobright.ai            │                         │
-│   SmartRecruiters,      │  Levels.fyi             │  Save any job from      │
-│   Amazon, Uber, Meta,   │  freehire.me            │  any page               │
-│   Google                │  CaribbeanJobs.com      │                         │
-│                         │  TrulyRemoteWork.com    │                         │
-│                         │  Creative boards:       │                         │
-│                         │  Behance, Dribbble,     │                         │
-│                         │  ArtStation, Hollylist, │                         │
-│                         │  Wana Create, WWI       │                         │
-│                         │  Himalayas, Eluta       │                         │
-│                         │                         │                         │
-└─────────────────────────┴───────────┬─────────────┴─────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                PROCESSING                                   │
-│                                                                             │
-│   Dedup ────── One job per posting: posting keys, copies proven from text   │
-│   Filters ──── Title / company include & exclude, body exclusion phrases    │
-│   Links ────── The employer's own posting; closed postings marked           │
-│   H-1B ─────── Company LCA data from MyVisaJobs (cached)                    │
-│   Salary ───── Extracted from posting, H-1B data, description               │
-│                                                                             │
-└─────────────────────────────────────┬───────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                 JOB FEED                                    │
-│                                                                             │
-│   Review ───── Dynamic filters, sorting, detail panel                       │
-│   Decide ───── Save promising jobs, skip the rest, score with AI            │
-│                                                                             │
-└─────────────────────────────────────┬───────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              AI RESUME SCORING                              │
-│                                                                             │
-│   Providers ── Claude API/CLI, Codex CLI, Antigravity CLI, OpenCode Go,     │
-│                OpenAI, OpenRouter, Ollama, LM Studio                        │
-│   Depths ───── Light (scores only) or Full (report + keyword analysis)      │
-│   Multi ────── Score against multiple resumes, compare fit per role         │
-│                                                                             │
-└─────────────────────────────────────┬───────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           RESUME + COVER LETTER                             │
-│                                                                             │
-│   Templates ── 8 resume + 7 cover-letter, auto-discovered (add your own!)   │
-│   AI Tailor ── Rewrites resume bullets/keywords from the scoring report     │
-│   AI Letter ── Job-specific cover letters from resume + JD, voice presets   │
-│   Export ───── Live-preview PDF via Playwright with export                  │
-│                                                                             │
-└─────────────────────────────────────┬───────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                   TRACK                                     │
-│                                                                             │
-│   Autofill ─── ATS forms + AI answers to free-text questions (Persona)      │
-│   Apps ─────── Stages, interviews, notes, prep handover, funnel and Sankey  │
-│   Tracer ───── Unique links per resume/letter, tracks who opened them       │
-│   Gmail ────── Auto-detects responses, updates application status           │
-│   Telegram ─── Job alerts, daily digest, scrape health notifications        │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+---
 
-## Features
+## ✦ What it does
 
-| Feature | Description |
-|---------|-------------|
-| **Discovery** | Career pages (Playwright + 13 ATS handlers), JobSpy (LinkedIn, Indeed, ZipRecruiter, Google), Apify (Indeed, LinkedIn, Glassdoor, Greenhouse/Lever/Ashby/Workday search; not on the Apify Creator plan), LinkedIn collections, Levels.fyi, Jobright.ai, freehire.me, CaribbeanJobs.com, TrulyRemoteWork.com, creative boards (Behance, Dribbble, ArtStation, Wana Create, Hollylist, Work With Indies), Himalayas, Eluta, the Chrome extension |
-| **Scoring** | Claude, OpenAI, OpenRouter, Ollama, LM Studio, Claude Code, Codex CLI, Antigravity CLI or OpenCode Go; live model search, a model per feature; Light (score) or Full (report, keyword coverage, requirement mapping) against every base résumé; prompt caching on Anthropic |
-| **Résumés** | Structured base résumés, tailoring per job with a review step, 8 PDF templates (drop in your own) and a Word (.docx) export, an opt-in page footer (name, job title, company) on tailored copies, tracked links that record opens |
-| **Cover letters** | Generated from the paired résumé and persona; voice and length presets, 7 templates, PDF |
-| **One job per posting** | A posting key read from the link (over 30 job systems and career sites); copies of a posting or of one role (another link, another city, a repost) proven from the text and listed under Also listed, Ignored or New per kind |
-| **Direct links** | The employer's own posting instead of a board listing whenever one is known (short links and ad redirectors followed, LinkedIn listings looked up through a mock account); a Still open? check marks closed postings |
-| **Jobs** | Filters (incl. Link: Direct / Board link, and Posting: Open / Closed), sorting, keyboard shortcuts (`?`), full report, collapsible analysis pane, bulk actions with undo, posting preview |
-| **Applications** | Stages, interviews, notes, status history (funnel and Sankey in Stats), a prep handover for any AI chat |
-| **Persona** | Contact, work authorization, compensation, preferences, résumé content, Q&A bank; import from a résumé or PDF |
-| **Extension** | Passive LinkedIn capture, save any job from any page, ATS form autofill and AI answers to free-text questions from your Persona |
-| **Accounts** | Owner + up to four members, each with their own jobs, applications, résumés, letters, Persona, searches and companies; optional 4-digit PINs; settings inherited or own per section; scraping shared (one fetch per page, filtered and scored per account); with one account none of it shows |
-| **Gmail** | Polls replies, classifies them, updates the application; each account connects its own mailbox |
-| **Telegram** | New-job alerts, daily digest, scrape health, inline actions; per account (household bot or its own) |
-| **H-1B** | Company filing lookups, description exclusion phrases |
-| **Scheduling** | Intervals and crons for scraping, email, backups, cleanup, auto-reject; every cron field explains itself and offers presets |
-| **Themes** | Paper, Green Paper, Stone, V1 Style, Windows 98 × light / dark / system |
+|  |  |
+|---|---|
+| 🔎 **Finds jobs** | Watches company career pages and job boards (LinkedIn, Indeed, Levels.fyi, Jobright and more), drops duplicates and reposts, and links you to the employer's own posting. |
+| 🎯 **Scores them for you** | An AI model reads each posting against your résumé and gives it a score, with a full report of what matches and what's missing when you want it. |
+| ✍️ **Tailors your application** | Rewrites your résumé's bullets and keywords for the role, writes a cover letter in your voice, and exports both as PDF or Word. |
+| ⚡ **Fills the forms** | The Chrome extension fills Workday, Greenhouse, Lever, Ashby and other applications in one click. More below. |
+| 📋 **Tracks everything** | Stages, interviews and notes for every application, Gmail replies matched to the right one, and Telegram alerts for new jobs. |
+| 🔒 **Stays yours** | Runs on your own computer. Your résumés, jobs and logins never leave it, except to the AI provider you choose. |
 
-> The posting preview is an `iframe`; sites that refuse framing show blank unless the extension (which strips the frame-blocking headers) is installed. "Open" always works, and applied jobs keep a cached snapshot.
+## ⚡ One-click autofill
 
-## Quick Start
+Open any job application, click **Fill form**, and SanaAI does the typing:
 
-**1. Run it**
+- **Your résumé file** goes into the upload box, exactly as you made it.
+- **Contact details, address and links** from your profile.
+- **Work history and education**, adding Workday's entries as it goes — school, degree and field of study included.
+- **Skills**: Claude picks the skills from your résumé that fit the role and adds them to Workday's Skills box.
+- **Yes/No and multiple-choice questions**, including Ashby's and Workday's buttons, from your saved answers.
+- **Everything else**: Claude answers the questions your saved answers don't cover and outlines them in yellow so you can check them.
+- **It learns.** Answers you type yourself are saved and used next time.
+- **Multi-page applications**: the button resets on every new step, so you fill each page the same way.
+
+It never clicks Submit. You always review and send the application yourself.
+
+<p align="center">
+  <img src="docs/screenshot-dark.png" alt="SanaAI in dark mode" width="100%">
+</p>
+
+## 🚀 Get started
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Google Chrome.
+
+**1. Install and start it**
 
 ```bash
-git clone https://github.com/vesaias/JobNavigator.git
-cd JobNavigator
+git clone https://github.com/anishdhandore/SanaAI.git
+cd SanaAI
 cp .env.example .env
-docker compose pull && docker compose up -d      # prebuilt images from GHCR
+docker compose up --build -d
 ```
 
-Open `http://localhost`. To build from source instead, use `docker compose up --build -d`; every release is also published for `linux/amd64` and `linux/arm64` as `ghcr.io/vesaias/jobnavigator-backend` and `-frontend`, pinnable with `JN_IMAGE_TAG=3.1` in `.env`. On first run sign in with a blank key, then set one in Settings › System › Advanced.
+Open **http://localhost**. The first time, sign in with an empty key, then set one in Settings › System › Advanced.
 
-**2. Connect a model**
+> Always start SanaAI with `docker compose up --build -d`. Don't use `docker compose pull`: that downloads prebuilt images that aren't SanaAI's.
 
-Any API key goes straight into Settings › AI, once per provider: every model slot on that provider uses it, and switching a slot to another provider and back keeps it. A subscription needs one login inside the container first (OpenCode Go needs none):
+**2. Connect an AI model**
 
-| Subscription | Once after the containers start |
+Use a subscription you already have, or paste an API key into Settings › AI.
+
+| You have | Run once |
 |---|---|
-| Claude Pro / Max | `docker compose run --rm -it claude-runner claude setup-token`, put the printed token in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`, then `docker compose up -d backend` |
-| ChatGPT | `docker compose run --rm -it codex-runner codex login --device-auth` (check with `codex login status`; the login lives in the `codex_auth` volume) |
-| Google Antigravity | `docker compose run --rm -it antigravity-runner agy` — the container has no browser, so the CLI prints a URL and asks for the code it shows (the login lives in the `antigravity_auth` volume) |
-| OpenCode Go | nothing: paste the Go API key under Settings › AI |
+| **Claude Pro / Max** | `docker compose run --rm -it claude-runner claude setup-token`, put the printed token in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`, then `docker compose up -d backend` |
+| **ChatGPT** | `docker compose run --rm -it codex-runner codex login --device-auth` |
+| **Google Antigravity** | `docker compose run --rm -it antigravity-runner agy` |
+| **An API key** (Anthropic, OpenAI, OpenRouter, OpenCode Go) | Nothing: paste it in Settings › AI |
+| **A local model** (Ollama, LM Studio) | Point Settings › AI at your server |
 
-Subscription CLIs run in separate optional images. Save a provider in Settings and the
-private runner manager downloads a missing image and starts its container automatically.
-Settings › Models shows progress and errors. All accounts, feature overrides and scoring
-fallback count: a container is removed only after no account selects it and active calls
-finish. Images and logins are retained. Leave `COMPOSE_PROFILES` unset in automatic mode.
-Ollama and LM Studio continue to use external servers; API providers need no runner.
-For a source checkout, first build the needed runner images (e.g.
-`docker compose build codex-runner`) and start the core with `docker compose up --build -d`.
-Manual profiles remain available with `JN_RUNNER_MANAGEMENT=0`.
-See [CLI runners and migration](docs/CLI-RUNNERS.md) for source builds, existing logins and troubleshooting.
+More detail, including troubleshooting, is in [docs/CLI-RUNNERS.md](docs/CLI-RUNNERS.md).
 
-No pay-per-token key needed for any of them. A plan limit fails over to the fallback provider without retrying. With several accounts, `docker compose exec backend python -m backend.scripts.cli_login <codex|agy|claude> "<account>"` prints a member's own login command.
+**3. Add the Chrome extension**
 
-**3. First steps**
+Go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension/` folder. Then, in SanaAI, upload the résumé file you send with applications on the **Résumés** page.
 
-1. Settings › AI — provider and model
-2. Résumés — create a base résumé or import a PDF
-3. Persona — import from that résumé, fill the Q&A bank
-4. Companies and Searches — add a few, run them
+**4. Set yourself up**
 
-The full walkthrough, screen by screen, is in [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
+1. **Résumés** — create your base résumé or import a PDF.
+2. **Persona** — import it from your résumé, then fill in the Q&A bank.
+3. **Companies** and **Searches** — add the places and roles you're interested in, and run them.
 
-## Chrome Extension ("The Navigator")
+The full walkthrough is in [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
 
-- Unblocks the posting preview: frame-blocking headers are lifted only for frames the dashboard itself opens (scoped to your JobNavigator host); every other page keeps its own headers.
-- Captures job ids while you browse `linkedin.com/jobs/collections/*` and imports them with full details.
-- Fills ATS forms and drafts answers to free-text questions from your Persona and Q&A bank (toggle in the popup; model and prompt in Settings › AI).
+## 👥 Using it with friends
 
-- With two or more accounts, **Saves to** in the popup picks the account that captures and autofill use.
+One SanaAI can host up to **five people**, each with their own jobs, résumés, applications and settings, behind an optional PIN. Searches are shared, so a job board is only read once.
 
-Install: `chrome://extensions` › Developer mode › Load unpacked › `extension/`. The LinkedIn import signs in through Settings › Integrations › LinkedIn (a separate mock account is recommended).
+Each person should sign in with **their own** AI account. This prints the login command for one of them:
 
-## Optional Integrations
+```bash
+docker compose exec backend python -m backend.scripts.cli_login claude "<their account name>"
+```
 
-| | Server (`.env`) | Per account (Settings) |
+Or each friend can install their own copy with the steps above.
+
+## 🧩 Features
+
+<details>
+<summary><b>Everything SanaAI does</b></summary>
+
+| | |
+|---|---|
+| **Job sources** | Career pages on Workday, Greenhouse, Lever, Ashby, Oracle, Phenom, SmartRecruiters, Rippling, Amazon, Google, Meta, Uber and any other site; LinkedIn, Indeed, ZipRecruiter and Google Jobs; Levels.fyi, Jobright.ai, freehire.me, Himalayas, Eluta, TrulyRemoteWork, CaribbeanJobs and creative boards; Apify; jobs saved from the extension |
+| **One job per posting** | Copies of a posting (another link, another city, a repost) are recognised and grouped |
+| **Direct links** | The employer's own posting instead of a job-board copy, and a check that marks closed postings |
+| **AI scoring** | Claude, OpenAI, OpenRouter, Ollama, LM Studio, Claude Code, Codex, Antigravity or OpenCode Go; a different model per feature if you like; a quick score or a full report against each of your résumés |
+| **Résumés** | Structured base résumés, tailoring per job with a review step, 8 PDF templates (add your own) and Word export, links that tell you when someone opens them |
+| **Cover letters** | Written from your résumé and profile, with voice and length presets and 7 templates |
+| **Job feed** | Filters, sorting, keyboard shortcuts (press `?`), bulk actions with undo and a preview of each posting |
+| **Applications** | Stages, interviews, notes and history, with a funnel and flow chart in Stats and an interview-prep handover for any AI chat |
+| **Persona** | Contact details, work authorisation, salary, preferences, résumé content and a Q&A bank that autofill and AI answers draw on |
+| **Chrome extension** | One-click autofill, AI answers, LinkedIn capture while you browse, and saving any job from any page |
+| **Gmail** | Reads replies to your applications, works out what they mean and updates the application |
+| **Telegram** | New-job alerts, a daily digest and health notices |
+| **H-1B** | Each company's visa filing record, and phrases that rule out postings |
+| **Scheduling** | When searches, email checks, backups and clean-up run, with presets |
+| **Accounts** | Up to five people per install, each with their own data and optional PIN |
+| **MCP** | Claude Code and other MCP clients can work with your jobs and résumés ([docs/MCP.md](docs/MCP.md)) |
+| **Themes** | SanaAI (the default), plus Green Paper, Stone, V1 Style and Windows 98, each in light and dark |
+
+</details>
+
+<details>
+<summary><b>Optional integrations</b></summary>
+
+| | In `.env` | In Settings |
 |---|---|---|
-| **Telegram** | `TELEGRAM_BOT_TOKEN` (the household bot) | Notifications › Link Telegram, or its own bot |
-| **Gmail** | `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET`; add `<dashboard>/api/gmail/callback` as a redirect URI | Email classification › Gmail › Connect Gmail |
-| **MCP** (Claude Code and other MCP clients) | Nothing: `<dashboard>/api/mcp`, see [docs/MCP.md](docs/MCP.md) | Accounts › API token |
+| **Telegram** | `TELEGRAM_BOT_TOKEN` | Notifications › Link Telegram |
+| **Gmail** | `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`, with `<your address>/api/gmail/callback` as a redirect URI | Email classification › Connect Gmail |
+| **MCP** | Nothing: the server is at `<your address>/api/mcp` | Accounts › API token |
 
-## Telemetry
+</details>
 
-If the owner allows it (asked once, changeable in Settings › Telemetry), JobNavigator sends anonymous scraper/AI health and usage data to a self-hosted Umami to improve the product and better understand what needs maintaining first. Never your private information, job titles, search terms, résumé text or keys. Set `JN_TELEMETRY=off` in `.env` to turn it off.
+<details>
+<summary><b>How it's built</b></summary>
 
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
+| | |
+|---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy, APScheduler, Playwright |
-| Frontend | React 18, Vite, Recharts, a token-based design system ([DESIGN-SYSTEM.md](frontend/src/DESIGN-SYSTEM.md)) |
+| Web app | React 18, Vite, Recharts and a token-based design system ([DESIGN-SYSTEM.md](frontend/src/DESIGN-SYSTEM.md)) |
 | Database | PostgreSQL 16 |
-| Infrastructure | Docker Compose, Caddy, nginx |
-| AI | Anthropic SDK, OpenAI SDK, Ollama, LM Studio, Claude Code CLI, Codex CLI, Antigravity CLI, OpenCode Go endpoint |
+| Running it | Docker Compose, Caddy, nginx |
+| AI | Anthropic and OpenAI SDKs, Ollama, LM Studio, Claude Code, Codex and Antigravity CLIs |
 | Extension | Chrome Manifest V3 |
 
-## Backups
+</details>
 
-Scheduled `pg_dump`s land in `backups/` (five kept). They contain the settings table, API keys included: treat them like `.env`. The folder is git-ignored.
+## 🔒 Privacy
 
-## Disclaimer
+- **Everything runs on your machine.** The only outside service is the AI provider you connect.
+- **No tracking.** SanaAI sends no usage data anywhere.
+- **Backups** of your database are saved to `backups/` on a schedule (the last five are kept). They include your settings and API keys, so keep them as private as your `.env` file.
 
-Self-hosted. Your résumés, jobs and credentials stay on your machine; the only outside party is the AI provider you configure.
+SanaAI is for personal use and isn't affiliated with any job site. Some job sources are off by default, and you're responsible for following the terms of the sites you use. See [LEGAL_DISCLAIMER.md](LEGAL_DISCLAIMER.md).
 
-Personal use. Not affiliated with any job platform; some scrapers are off by default and you are responsible for the terms of the sites you use. See [LEGAL_DISCLAIMER.md](LEGAL_DISCLAIMER.md).
+## 🤝 Contributing
 
-## License
+Bug reports and ideas are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is laid out and how to run the tests.
 
-[MIT](LICENSE)
+## 📄 Licence
+
+[MIT](LICENSE) © 2026 Anish Dhandore
+
+---
+
+<p align="center"><sub>Made by <a href="https://github.com/anishdhandore">Anish Dhandore</a> · Originally built on <a href="https://github.com/vesaias/JobNavigator">JobNavigator</a>.</sub></p>

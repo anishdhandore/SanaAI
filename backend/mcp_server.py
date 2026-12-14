@@ -29,9 +29,9 @@ _FORWARDED = ("x-api-key", "x-account-token", "cookie")
 _ERROR_CHARS = 500
 
 server = MCPServer(
-    "JobNavigator",
+    "SanaAI",
     instructions=(
-        "A JobNavigator install: jobs, searches, applications, resumes, "
+        "A SanaAI install: jobs, searches, applications, resumes, "
         "cover letters, scrape runs and logs. All data belongs to the account of the "
         "X-Account-Token header. Most tools only read; the tools that change data are "
         "marked as not read-only. For "

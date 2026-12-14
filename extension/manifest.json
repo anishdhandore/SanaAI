@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "The Navigator",
+  "name": "SanaAI",
   "version": "3.1",
   "description": "Job navigation automation - application tracking & LinkedIn capture",
   "permissions": ["activeTab", "storage", "scripting", "declarativeNetRequest"],
@@ -32,7 +32,7 @@
     },
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["lib/autofill_match.js", "lib/ats_combobox.js", "content_autofill_fill.js"],
+      "js": ["lib/autofill_match.js", "lib/ats_combobox.js", "lib/work_history.js", "lib/answer_memory.js", "lib/smart_fill.js", "lib/resume_attach.js", "lib/skills_fill.js", "content_autofill_fill.js"],
       "run_at": "document_idle",
       "all_frames": true
     }

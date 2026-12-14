@@ -12,7 +12,7 @@ from backend.version import APP_VERSION
 
 OLD = "a" * 40
 NEW = "b" * 40
-REPO = "vesaias/JobNavigator"
+REPO = "anishdhandore/SanaAI"
 
 
 @pytest.fixture(autouse=True)

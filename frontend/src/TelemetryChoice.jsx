@@ -6,7 +6,7 @@ import { useTheme, themeAttrs } from './theme'
 
 // The owner's telemetry choice (docs/superpowers/specs/2026-10-26-telemetry-design.md): Yes (full)
 // or Essentials. Off exists only as JN_TELEMETRY=off, and every place that asks says so.
-export const PURPOSE = 'This data is collected to improve JobNavigator and to show which parts need maintaining first, as time for maintenance is limited.'
+export const PURPOSE = 'This data is collected to improve SanaAI and to show which parts need maintaining first, as time for maintenance is limited.'
 export const LEVELS = [
   ['full', 'Yes — health and how the app is used'],
   ['essentials', 'Essentials — scraper and AI health only'],
@@ -73,7 +73,7 @@ export function TelemetryDialog({ onDone }) {
   }
   // No onClose: only Save closes it (Escape and a click outside do nothing), so a choice is always made.
   return (
-    <ModalPanel width={460} title="Help improve JobNavigator" escapeCapture zIndex={9997}
+    <ModalPanel width={460} title="Help improve SanaAI" escapeCapture zIndex={9997}
       scrimProps={{ className: 'jn-v2', ...themeAttrs(look) }} scrimStyle={{ padding: 16 }}
       style={{ maxWidth: '100%', maxHeight: 'calc(100vh - 32px)', overflow: 'auto' }}>
       <div style={{ padding: '20px 24px 14px', display: 'flex', flexDirection: 'column', gap: 14 }}>

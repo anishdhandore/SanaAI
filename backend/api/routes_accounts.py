@@ -378,6 +378,6 @@ def export_account(account_id: str, db: Session = Depends(get_db)):
             buf.close()
 
     from datetime import datetime
-    filename = f"jobnavigator-{slug}-{datetime.now().strftime('%Y%m%d')}.zip"
+    filename = f"sanaai-{slug}-{datetime.now().strftime('%Y%m%d')}.zip"
     return StreamingResponse(_chunks(), media_type="application/zip",
                              headers={"Content-Disposition": f'attachment; filename="{filename}"'})

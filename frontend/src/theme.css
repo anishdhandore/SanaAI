@@ -4,10 +4,10 @@
 
 .jn-v2 {
   --ring-shift-sm:2px; --ring-shift-md:1px; --ring-label-shift:0px;  /* ScoreRing optical centring for the default fonts */
-  --bg:#fcfbf7; --surface:#ffffff; --surface-2:#f6f4ee; --line:#e2ddd0; --line-soft:#eeeae0; --edge:#8a826e; --track:#8d8571;
-  --text:#1b1a16; --text-2:#57534a; --muted:#6d6862; --ink-2:#302d26; --accent:#3f6b52; --accent-ink:#ffffff; --accent-soft:#eaf1eb;
+  --bg:#fafafc; --surface:#ffffff; --surface-2:#f3f2f8; --line:#e0deea; --line-soft:#ecebf3; --edge:#837f99; --track:#8a86a0;
+  --text:#17162a; --text-2:#4e4b63; --muted:#67647d; --ink-2:#2a283f; --accent:#4a3fb0; --accent-ink:#ffffff; --accent-soft:#eceafa;
   --good:#3f6b52; --warn:#9a5b28; --warn-soft:#f6eee4; --bad:#9c3b30; --bad-soft:#f7ecea;
-  --change-soft:#d6e8dc; --change-bg:#fdfcf9; --hover-soft:#f4f8f5; --ring-accent:rgba(63,107,82,.22); --scrim:rgba(20,19,15,.42);
+  --change-soft:#d6e8dc; --change-bg:#fcfcfe; --hover-soft:#f5f4fc; --ring-accent:rgba(74,63,176,.22); --scrim:rgba(18,16,40,.42);
   /* the ink on a --change-soft mark. --good in the base blocks, which is the
      colour that site wrote by hand; a theme whose tailoring is not green
      re-points it (saas: --ai). */
@@ -15,22 +15,22 @@
   /* an optional 2px rule down a marked row's left edge, as an INSET shadow so it
      costs no layout: `none` here, so only a theme that asks for one draws it. */
   --change-edge:none;
-  --warn-line:#d4a06a; --line-strong:#c9c3b4; --bad-faint:#fdf6f4;
+  --warn-line:#d4a06a; --line-strong:#c8c5d6; --bad-faint:#fdf6f4;
   /* One stage, one colour everywhere: Applications dots/stepper, Stats funnel
      bars, Sankey nodes. --stage-new covers pre-application nodes, not a real status. */
   --stage-applied:#3a5a86; --stage-interview:#9a5b28; --stage-offer:#3f6b52;
-  --stage-rejected:#9c3b30; --stage-new:#c9c3b4;
+  --stage-rejected:#9c3b30; --stage-new:#c8c5d6;
   /* tuned per theme to keep >=2:1 luminance gap from --stage-applied (else the
      30-day timeline's two series read as one line) and >=3:1 on --bg. */
   --series-new:#b8822b;
   /* a surface that reads as set-back from --surface (archived rows, pending rows).
      Not --change-bg: that one is the diff tint and is green in dark. */
-  --recessed:#fdfcf9;
+  --recessed:#fcfcfe;
   /* Persona's Q&A bank is the one amber-tinted card in v2 — its answers reach the
      LLM verbatim, so the design sets it apart from the neutral autofill groups. */
   --amber-bg:#fffdf6; --amber-line:#d4c9a8; --amber-line-soft:#eee5cc; --amber-hover:#faf6e9;
   /* Stats chart ramp for the score buckets: neutral -> accent. */
-  --sand:#d4cbb2; --gold:#c9a35a; --funnel-low:#8fae9b; --funnel-mid:#5f8a70;
+  --sand:#d3cfe0; --gold:#c9a35a; --funnel-low:#a7a0dc; --funnel-mid:#7166c6;
   /* the distribution bar's own cap radius. Stats had a literal 5px here, which is
      not --radius-mark (3px) and so could not be re-pointed at an existing name;
      5px IS the literal, so nothing moves outside a theme that zeroes it. */
@@ -71,11 +71,11 @@
   --cc-meta-bg:#e8eef6; --cc-meta-fg:#3a5a86;
   --cc-google-bg:#f7ebe7; --cc-google-fg:#96402f;
   --cc-uber-bg:#e3efee; --cc-uber-fg:#2f6a62;
-  --cc-generic-bg:#f1efe8; --cc-generic-fg:#57534a;
+  --cc-generic-bg:#f1f0f6; --cc-generic-fg:#4e4b63;
   --cc-tier1-bg:#eaf1eb; --cc-tier1-fg:#2f6b4a;
   --cc-tier2-bg:#e9f0f7; --cc-tier2-fg:#2f5580;
-  --cc-tier3-bg:#f3f0e8; --cc-tier3-fg:#57534a;
-  --cc-tiernone-bg:#f7f5ef; --cc-tiernone-fg:#6d6862;
+  --cc-tier3-bg:#f2f1f7; --cc-tier3-fg:#4e4b63;
+  --cc-tiernone-bg:#f6f5fa; --cc-tiernone-fg:#67647d;
   --sm-keyword-bg:#e8eef6; --sm-keyword-fg:#3a5a86;
   --sm-levels-bg:#e6efe7; --sm-levels-fg:#2f6b4a;
   --sm-lipersonal-bg:#f3e8f0; --sm-lipersonal-fg:#7a4066;
@@ -89,8 +89,8 @@
   --sm-eluta-bg:#f5ecdc; --sm-eluta-fg:#7a5a1e;
   --sm-hiringcafe-bg:#f7e7ef; --sm-hiringcafe-fg:#8a2f5e;
   --sm-rocketship-bg:#e6eef5; --sm-rocketship-fg:#2e5873;
-  --sm-extension-bg:#f1efe8; --sm-extension-fg:#57534a;
-  --rail:#22211c; --rail-text:#a8a396; --rail-dim:#948d7a; --rail-accent:#8dbb9f; --rail-line:#2e2c24; --rail-ink:#f6f3ea;
+  --sm-extension-bg:#f1f0f6; --sm-extension-fg:#4e4b63;
+  --rail:#1c1934; --rail-text:#b4b0d2; --rail-dim:#9590bb; --rail-accent:#f2b544; --rail-line:#2b2749; --rail-ink:#f7f5ff;
 
 
   /* Semantic layer: every primitive in ui.jsx reads ONLY these names, never a
@@ -436,28 +436,30 @@
   --link-decoration:none;
 }
 .jn-v2[data-appearance="dark"] {
+  /* SanaAI: the rail sits a step below the dark ground */
+  --rail-line:#221f3b;
   --ring-shift-sm:2px; --ring-shift-md:1px; --ring-label-shift:0px;
-  --bg:#1e1c17; --surface:#28251b; --surface-2:#322f24; --line:#3e3b32; --line-soft:#2c2a20; --edge:#7f7a66; --track:#8c8672;
-  --text:#d9d7d0; --text-2:#cbc7bf; --muted:#a8a49d; --ink-2:#d1cec6; --accent:#8dbb9f; --accent-ink:#15140f; --accent-soft:#243029;
+  --bg:#151425; --surface:#1d1b33; --surface-2:#26243f; --line:#35324f; --line-soft:#222039; --edge:#7a7697; --track:#87839f;
+  --text:#dcdaea; --text-2:#c9c6dc; --muted:#a6a2bf; --ink-2:#d3d0e3; --accent:#b0a8f2; --accent-ink:#15142a; --accent-soft:#2b2850;
   --good:#8dbb9f; --warn:#d4a06a; --warn-soft:#2a2118; --bad:#d98a7e; --bad-soft:#2a1a17;
-  --change-soft:#33503f; --change-bg:#212a24; --hover-soft:#2e2b20; --ring-accent:rgba(141,187,159,.24); --scrim:rgba(0,0,0,.58);
+  --change-soft:#33503f; --change-bg:#212a24; --hover-soft:#24223b; --ring-accent:rgba(176,168,242,.26); --scrim:rgba(0,0,0,.58);
   --change-ink:var(--good);
   /* an optional 2px rule down a marked row's left edge, as an INSET shadow so it
      costs no layout: `none` here, so only a theme that asks for one draws it. */
   --change-edge:none;
-  --warn-line:#6b5638; --line-strong:#4a4638; --bad-faint:#241a18;
+  --warn-line:#6b5638; --line-strong:#46425f; --bad-faint:#241a18;
   --stage-applied:#a3bedd; --stage-interview:#d4a06a; --stage-offer:#8dbb9f;
-  --stage-rejected:#d98a7e; --stage-new:#4a4638;
+  --stage-rejected:#d98a7e; --stage-new:#46425f;
   /* darker than --stage-applied here: in dark the applied blue is a pale tint,
      so the luminance gap has to come from below it, not above. */
   --series-new:#a1731f;
-  --recessed:#221f19;
+  --recessed:#191829;
   /* tuned the way --warn-soft/--warn-line were: a warm tint of --surface, not a
      darkened light-mode hex, so the card still reads amber against the palette */
   --amber-bg:#2a2418; --amber-line:#4a4029; --amber-line-soft:#38301f; --amber-hover:#332c1d;
   /* lifted, not darkened: these are ink on a dark ground, so they need to stay
      readable as bar fills against --surface rather than mirror the light hexes */
-  --sand:#6f6647; --gold:#c9a35a; --funnel-low:#5f8a70; --funnel-mid:#79a88c;
+  --sand:#5d5878; --gold:#c9a35a; --funnel-low:#6a62a8; --funnel-mid:#8c84d6;
   --radius-bar:5px;
   /* the five score-distribution bands, worst -> best; see the light block */
   --dist-1:var(--line-strong); --dist-2:var(--sand); --dist-3:var(--gold); --dist-4:var(--funnel-mid); --dist-5:var(--accent);
@@ -498,7 +500,7 @@
   --sm-hiringcafe-bg:#3a2230; --sm-hiringcafe-fg:#e0a6c4;
   --sm-rocketship-bg:#1f2c36; --sm-rocketship-fg:#a6c6dc;
   --sm-extension-bg:#34322c; --sm-extension-fg:#b5b0a3;
-  --rail:#100f0b; --rail-text:#948f82; --rail-dim:#8a8371; --rail-accent:#8dbb9f;
+  --rail:#100f1f; --rail-text:#b4b0d2; --rail-dim:#9590bb; --rail-accent:#f2b544;
   /* light alphas vanish against #1e1c17 — dark surfaces need a higher alpha
      (and the menu a hairline) to read as lifted off the page at all. */
   --shadow-modal:0 18px 50px rgba(0,0,0,.6);

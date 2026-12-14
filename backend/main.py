@@ -1,4 +1,4 @@
-"""FastAPI entry point for JobNavigator."""
+"""FastAPI entry point for SanaAI."""
 import logging
 from contextlib import asynccontextmanager, nullcontext
 from typing import Annotated, Optional
@@ -26,6 +26,7 @@ from backend.api.routes_linkedin import router as linkedin_router
 from backend.api.routes_telemetry import router as telemetry_router
 from backend.api.routes_updates import router as updates_router
 from backend.api.routes_autofill import router as autofill_router
+from backend.api.routes_application_file import router as application_file_router
 from backend.api.routes_llm import router as llm_router
 from backend.api.routes_accounts import router as accounts_router
 from backend.api.routes_gmail import router as gmail_router
@@ -45,7 +46,7 @@ for _noisy in ("httpx", "httpcore"):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup: create tables, seed data, start scheduler."""
-    logger.info("Starting JobNavigator backend...")
+    logger.info("Starting SanaAI backend...")
     # First, so the line is in the log even if the migration below fails: code
     # pulled without pulling or rebuilding the image runs in the old image.
     from backend.image_check import log_image_status
@@ -123,7 +124,7 @@ async def lifespan(app: FastAPI):
 
     if scheduler.running:
         scheduler.shutdown()
-    logger.info("Shutting down JobNavigator backend...")
+    logger.info("Shutting down SanaAI backend...")
 
 
 OPENAPI_TAGS = [
@@ -143,7 +144,7 @@ OPENAPI_TAGS = [
 from backend.version import APP_VERSION  # noqa: E402 — released version (major.minor); Settings and /health
 
 app = FastAPI(
-    title="JobNavigator API",
+    title="SanaAI API",
     version=APP_VERSION,
     description=(
         "Personal job hunt automation system. Scrapes job boards and career pages, "
@@ -719,6 +720,7 @@ app.include_router(linkedin_router, prefix="/api")
 app.include_router(telemetry_router, prefix="/api")
 app.include_router(updates_router, prefix="/api")
 app.include_router(autofill_router, prefix="/api")
+app.include_router(application_file_router, prefix="/api")
 app.include_router(llm_router, prefix="/api")
 app.include_router(accounts_router, prefix="/api")
 app.include_router(gmail_router, prefix="/api")
@@ -771,7 +773,7 @@ def health_check():
     from backend.image_check import image_status
     status = image_status()
     return {
-        "status": "ok", "service": "JobNavigator", "version": APP_VERSION,
+        "status": "ok", "service": "SanaAI", "version": APP_VERSION,
         "image_outdated": status["image_outdated"],
         "image_message": status["image_message"],
         "image_details": status["image_details"],
