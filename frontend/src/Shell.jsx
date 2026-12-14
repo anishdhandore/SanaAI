@@ -351,10 +351,10 @@ export default function Shell() {
       <aside className="v2-rail" data-open={open ? 'true' : 'false'} style={{ width: W, flex: `0 0 ${W}px`, background: 'var(--rail)', display: 'flex', flexDirection: 'column', padding: '0 0 8px', transition: 'width .32s ease', overflow: 'hidden' }}>
         <div className="v2-railbrand" style={{ height: 64, flex: '0 0 auto', position: 'relative', display: 'flex', alignItems: 'center', padding: `0 ${padX}px`, color: 'var(--rail-ink)', whiteSpace: 'nowrap', transition: 'padding .32s ease' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--serif)', fontSize: 19, letterSpacing: '-.01em', opacity: open ? 1 : 0, transition: 'opacity .2s' }}>
-            <img src="/favicon-48.png" alt="" width={24} height={24} style={{ display: 'block' }} />SanaAI
+            <img src="/sanaai-48.png" alt="" width={24} height={24} style={{ display: 'block' }} />SanaAI
           </span>
           <span style={{ position: 'absolute', left: 0, width: W, display: 'flex', justifyContent: 'center', opacity: open ? 0 : 1, transition: 'opacity .2s, width .32s ease', pointerEvents: 'none' }}>
-            <img src="/favicon-48.png" alt="SanaAI" width={26} height={26} style={{ display: 'block' }} />
+            <img src="/sanaai-48.png" alt="SanaAI" width={26} height={26} style={{ display: 'block' }} />
           </span>
         </div>
 
