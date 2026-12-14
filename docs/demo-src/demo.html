@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SanaAI autofill demo</title>
+<style>
+  :root {
+    --bg: #fafafc; --surface: #ffffff; --surface-2: #f3f2f8; --line: #e0deea; --line-soft: #ecebf3;
+    --text: #17162a; --text-2: #4e4b63; --muted: #67647d;
+    --accent: #4a3fb0; --accent-2: #6b5fe0; --accent-soft: #eceafa;
+    --good: #2f7a52; --good-soft: #e5f3ea; --warn: #9a5b28; --warn-line: #d9a467; --warn-soft: #fbf3e8;
+    --nw: #0f5c4a; --nw-soft: #e6f1ed;
+    --sans: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    --serif: "New York", Georgia, serif;
+    --mono: "SF Mono", Menlo, monospace;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 1000px; overflow: hidden; font-family: var(--sans); color: var(--text); }
+  body { background: #e9e6f6; }
+
+  /* stage: soft lavender atmosphere behind the browser window */
+  #stage { position: relative; width: 1600px; height: 1000px; overflow: hidden;
+    background:
+      radial-gradient(900px 600px at 12% 8%, #d9d3fb 0%, transparent 60%),
+      radial-gradient(800px 700px at 95% 100%, #f6dcc9 0%, transparent 55%),
+      linear-gradient(160deg, #efedfa 0%, #f7f5fb 55%, #f3eef0 100%); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
+
+  /* browser window */
+  #win { position: absolute; left: 80px; top: 64px; width: 1440px; height: 872px; border-radius: 16px;
+    background: var(--surface); overflow: hidden;
+    box-shadow: 0 50px 100px -30px rgba(40, 30, 110, .35), 0 18px 40px -18px rgba(40, 30, 110, .25), 0 0 0 1px rgba(40, 30, 110, .08); }
+  .chrome { height: 48px; display: flex; align-items: center; gap: 18px; padding: 0 18px;
+    background: #f4f3f8; border-bottom: 1px solid var(--line); }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .url { flex: 1; max-width: 720px; margin: 0 auto; height: 30px; border-radius: 8px; background: #fff;
+    border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    font-size: 13.5px; color: var(--text-2); }
+  .url b { color: var(--text); font-weight: 500; }
+  .lock { width: 11px; height: 13px; }
+  #viewport { position: absolute; top: 48px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  .scene { position: absolute; inset: 0; }
+
+  /* ── scene 1: SanaAI feed ─────────────────────────────── */
+  #feed { display: flex; background: var(--bg); }
+  .side { width: 210px; background: #f3f2f8; border-right: 1px solid var(--line); padding: 20px 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 21px; font-weight: 600; margin-bottom: 26px; padding-left: 6px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .nav-h { font-size: 10.5px; letter-spacing: .12em; color: var(--muted); margin: 14px 8px 8px; font-weight: 600; }
+  .nav { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; font-size: 14px; color: var(--text-2); }
+  .nav.on { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 0 var(--line); }
+  .nav span { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .list { width: 520px; border-right: 1px solid var(--line); padding: 22px 0 0; }
+  .list h2 { font-family: var(--serif); font-size: 30px; font-weight: 600; padding: 0 24px; }
+  .list .sub { padding: 4px 24px 16px; color: var(--muted); font-size: 13px; }
+  .chips { display: flex; gap: 6px; padding: 0 24px 14px; border-bottom: 1px solid var(--line); }
+  .chip { font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--text-2); background: #fff; }
+  .chip.on { background: var(--accent-soft); border-color: #cfcaf3; color: var(--accent); font-weight: 600; }
+  .row { display: flex; gap: 14px; padding: 15px 24px; border-bottom: 1px solid var(--line-soft); align-items: center; }
+  .row.sel { background: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+  .ring { width: 46px; height: 46px; flex: none; position: relative; }
+  .ring svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 16px; }
+  .row .t { font-family: var(--serif); font-size: 16.5px; font-weight: 600; }
+  .row .m { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .pill-s { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px; margin-left: 6px; }
+  .h1b { background: var(--good-soft); color: var(--good); font-weight: 600; }
+  .detail { flex: 1; padding: 30px 36px; }
+  .eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; color: var(--muted); }
+  .detail h1 { font-family: var(--serif); font-size: 36px; line-height: 1.12; margin: 10px 0 8px; letter-spacing: -.01em; }
+  .detail .meta { color: var(--text-2); font-size: 14.5px; }
+  .tags { display: flex; gap: 8px; margin: 16px 0 24px; }
+  .tag { font-size: 12.5px; padding: 5px 11px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+  .scorecard { display: flex; gap: 22px; align-items: center; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .bigring { width: 96px; height: 96px; position: relative; flex: none; }
+  .bigring svg { width: 96px; height: 96px; transform: rotate(-90deg); }
+  .bigring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 34px; }
+  .match { font-size: 13.5px; color: var(--text-2); line-height: 1.75; }
+  .match i { font-style: normal; color: var(--good); font-weight: 700; margin-right: 6px; }
+  .actions { display: flex; gap: 10px; margin-top: 26px; }
+  .btn { height: 44px; padding: 0 20px; border-radius: 10px; font-size: 14.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 8px 20px -8px rgba(74, 63, 176, .7); }
+
+  /* ── scene 2: the application form ────────────────────── */
+  #apply { background: #f5f7f6; }
+  .nw-top { height: 62px; background: #fff; border-bottom: 1px solid #e2e8e5; display: flex; align-items: center; padding: 0 40px; gap: 12px; }
+  .nw-logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #12795f, #0b4a3b); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; }
+  .nw-top b { font-size: 17px; color: var(--nw); }
+  .nw-top span { color: #6b7a74; font-size: 14px; }
+  .steps { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: #6b7a74; }
+  .steps .st { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; }
+  .steps .st.on { background: var(--nw-soft); color: var(--nw); font-weight: 700; }
+  .steps .n { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 10.5px; }
+  #scroller { position: absolute; top: 62px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  #page { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 28px; padding: 28px 40px 80px; will-change: transform; }
+  .jobcard { width: 300px; flex: none; align-self: flex-start; background: #fff; border: 1px solid #e2e8e5; border-radius: 14px; padding: 22px; }
+  .jobcard h3 { font-size: 20px; margin-bottom: 8px; }
+  .jobcard p { font-size: 13.5px; color: #5d6b66; line-height: 1.6; }
+  .form { flex: 1; position: relative; overflow: hidden; background: #fff; border: 1px solid #e2e8e5; border-radius: 14px; padding: 26px 30px 30px; }
+  .sec { margin-bottom: 22px; }
+  .sec h4 { font-size: 12px; letter-spacing: .12em; color: var(--nw); margin-bottom: 12px; font-weight: 800; }
+  .grid { display: grid; gap: 12px 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: 1.4fr 1fr .8fr; } .g1 { grid-template-columns: 1fr; }
+  .f label { display: block; font-size: 12.5px; font-weight: 600; color: #36423e; margin-bottom: 6px; }
+  .in { position: relative; height: 42px; border: 1.5px solid #d5ddd9; border-radius: 9px; background: #fbfcfc; display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #1d2724; white-space: nowrap; overflow: hidden; }
+  .in.ta { height: auto; min-height: 86px; align-items: flex-start; padding: 10px 12px; white-space: normal; line-height: 1.5; font-size: 14.5px; }
+  .in .caret { display: inline-block; width: 2px; height: 18px; background: var(--accent); margin-left: 1px; vertical-align: -3px; }
+  .in .ok { position: absolute; right: 10px; top: 11px; width: 20px; height: 20px; border-radius: 50%; background: var(--good); display: grid; place-items: center; }
+  .in.ta .ok { top: 10px; }
+  .in .ok svg { width: 11px; height: 11px; }
+  .in.sel::after { content: ""; position: absolute; right: 38px; top: 17px; border: 5px solid transparent; border-top-color: #6b7a74; }
+  .menu { position: absolute; z-index: 5; background: #fff; border: 1px solid #d5ddd9; border-radius: 10px; box-shadow: 0 18px 36px -12px rgba(15, 40, 30, .3); padding: 6px; font-size: 14.5px; }
+  .menu div { padding: 8px 12px; border-radius: 7px; }
+  .menu .hi { background: var(--nw-soft); color: var(--nw); font-weight: 600; }
+  .drop { height: 64px; border: 1.5px dashed #b9c6c0; border-radius: 10px; display: flex; align-items: center; gap: 14px; padding: 0 16px; color: #5d6b66; font-size: 14px; position: relative; overflow: hidden; }
+  .filecard { display: flex; align-items: center; gap: 12px; }
+  .pdf { width: 34px; height: 42px; border-radius: 5px; background: #fff; border: 1.5px solid #e1a59a; position: relative; display: grid; place-items: end center; font-size: 8.5px; font-weight: 800; color: #b5483a; padding-bottom: 5px; }
+  .pdf::before { content: ""; position: absolute; top: -1.5px; right: -1.5px; border: 6px solid; border-color: #f5f7f6 #f5f7f6 #f2cfc8 #f2cfc8; }
+  .bar { width: 220px; height: 5px; border-radius: 9px; background: #e5ebe8; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--good); border-radius: 9px; }
+  .radios { display: flex; gap: 22px; height: 42px; align-items: center; font-size: 15px; }
+  .rd { display: flex; align-items: center; gap: 8px; }
+  .rd i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #9fb0a9; position: relative; }
+  .rd i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--nw); transform: scale(var(--s, 0)); }
+  .job { border: 1px solid #e2e8e5; border-radius: 11px; padding: 14px; margin-bottom: 12px; background: #fcfdfd; position: relative; }
+  .job .hd { font-size: 12px; font-weight: 700; color: #6b7a74; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .ghostadd { position: absolute; inset: 0; border: 1.5px dashed #b9c6c0; border-radius: 11px; display: grid; place-items: center; color: var(--nw); font-weight: 700; font-size: 14px; background: #fff; }
+  .claude-tag { position: absolute; right: 0; top: -2px; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; display: flex; align-items: center; gap: 6px; }
+  .qwrap { position: relative; }
+  .spark { width: 13px; height: 13px; }
+
+  /* SanaAI floating pill (the extension) */
+  #pill { position: absolute; right: 28px; bottom: 26px; height: 58px; border-radius: 99px; z-index: 20;
+    background: var(--accent); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 22px 0 8px;
+    box-shadow: 0 18px 40px -14px rgba(74, 63, 176, .75), 0 0 0 1px rgba(255, 255, 255, .15) inset; font-size: 16px; font-weight: 650; white-space: nowrap; }
+  #pill .logo { width: 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; position: relative; }
+  #pill .logo img { width: 30px; height: 30px; border-radius: 7px; }
+  #pill .prog { position: absolute; inset: -4px; }
+  #pill .cnt { font-family: var(--mono); font-size: 13px; background: rgba(255, 255, 255, .18); padding: 3px 9px; border-radius: 99px; font-weight: 600; }
+  #halo { position: absolute; z-index: 19; border-radius: 99px; pointer-events: none; }
+
+  #beam { position: absolute; left: 0; right: 0; height: 140px; pointer-events: none; z-index: 4;
+    background: linear-gradient(180deg, rgba(107, 95, 224, 0) 0%, rgba(107, 95, 224, .10) 70%, rgba(107, 95, 224, .45) 99%, rgba(107, 95, 224, 0) 100%); }
+
+  #flychip { position: absolute; z-index: 30; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px 14px 8px 8px;
+    box-shadow: 0 20px 40px -12px rgba(30, 20, 90, .45); font-size: 14px; font-weight: 600; }
+
+  /* cursor + click ripple */
+  #cursor { position: absolute; z-index: 50; width: 26px; height: 30px; left: 0; top: 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); }
+  #ripple { position: absolute; z-index: 49; width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--accent-2); }
+
+  /* finale */
+  #finale { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; }
+  #veil { position: absolute; inset: 0; background: rgba(28, 22, 70, .38); backdrop-filter: blur(6px); }
+  .card { position: relative; width: 760px; background: #fff; border-radius: 22px; padding: 38px 44px 36px; box-shadow: 0 40px 90px -20px rgba(20, 10, 70, .55); }
+  .card .eyebrow { color: var(--accent); }
+  .card h2 { font-family: var(--serif); font-size: 44px; line-height: 1.08; margin: 10px 0 6px; letter-spacing: -.015em; }
+  .card h2 em { font-style: normal; color: var(--accent); }
+  .card .lede { color: var(--text-2); font-size: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0 26px; }
+  .stat { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--bg); }
+  .stat b { display: block; font-family: var(--serif); font-size: 30px; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+  .cmp { display: grid; grid-template-columns: 130px 1fr 80px; gap: 10px 14px; align-items: center; font-size: 13.5px; color: var(--text-2); }
+  .cmp .tr { height: 14px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .cmp .tr i { display: block; height: 100%; border-radius: 99px; }
+  .cmp .v { font-family: var(--mono); font-size: 13px; text-align: right; color: var(--text); }
+  .ats { display: flex; gap: 8px; margin-top: 24px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .ats span { font-family: var(--mono); font-size: 11.5px; padding: 4px 9px; border-radius: 7px; background: var(--surface-2); color: var(--text-2); letter-spacing: .03em; }
+
+  #fade { position: absolute; inset: 0; z-index: 100; background: #f3f1fa; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" style="width:420px;height:420px;left:-120px;top:520px;background:#c9c0ff"></div>
+  <div class="blob" style="width:380px;height:380px;right:-100px;top:-120px;background:#ffd9c2"></div>
+
+  <div id="win">
+    <div class="chrome">
+      <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+      <div class="url">
+        <svg class="lock" viewBox="0 0 11 13"><rect x="1" y="5.5" width="9" height="7" rx="1.6" fill="#8b88a0"/><path d="M3 5.5V4a2.5 2.5 0 0 1 5 0v1.5" stroke="#8b88a0" stroke-width="1.4" fill="none"/></svg>
+        <span id="urltext"></span>
+      </div>
+      <div style="width:60px"></div>
+    </div>
+
+    <div id="viewport">
+      <!-- scene 1: SanaAI job feed -->
+      <section class="scene" id="feed">
+        <aside class="side">
+          <div class="brand"><img src="logo.png" alt="">SanaAI</div>
+          <div class="nav-h">FIND</div>
+          <div class="nav on">Jobs <span>412</span></div>
+          <div class="nav">Searches <span>6</span></div>
+          <div class="nav">Companies <span>38</span></div>
+          <div class="nav-h">APPLY</div>
+          <div class="nav">Applications <span>17</span></div>
+          <div class="nav">Résumés <span>3</span></div>
+          <div class="nav">Cover letters</div>
+          <div class="nav-h">YOU</div>
+          <div class="nav">Persona</div>
+          <div class="nav">Stats</div>
+        </aside>
+        <div class="list">
+          <h2>Jobs</h2>
+          <div class="sub">412 open roles · 58 arrived today</div>
+          <div class="chips"><span class="chip on">Job title · 2</span><span class="chip on">Industry · Software</span><span class="chip">H-1B</span><span class="chip">Salary</span><span class="chip">Score ≥ 80</span></div>
+          <div id="rows"></div>
+        </div>
+        <div class="detail">
+          <div class="eyebrow">NORTHWIND LABS · WORKDAY</div>
+          <h1>Senior Software Engineer,<br>Platform</h1>
+          <div class="meta">Chicago, IL · Hybrid · $185K – $240K</div>
+          <div class="tags"><span class="tag" style="background:var(--good-soft);color:var(--good);font-weight:600">H-1B likely · 412 filings</span><span class="tag">Posted 2h ago</span><span class="tag">Go · Kubernetes · Postgres</span></div>
+          <div class="scorecard">
+            <div class="bigring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" stroke="#ecebf3" stroke-width="8" fill="none"/><circle id="bigarc" cx="48" cy="48" r="42" stroke="#4a3fb0" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg><b id="bignum">0</b></div>
+            <div class="match">
+              <div id="m1"><i>✓</i>5 years of backend services in Go and Python</div>
+              <div id="m2"><i>✓</i>Kubernetes, Postgres and event pipelines</div>
+              <div id="m3"><i style="color:var(--warn)">•</i>Ask about the on-call rotation in the interview</div>
+            </div>
+          </div>
+          <div class="actions"><span class="btn primary" id="applybtn">Apply on company site ↗</span><span class="btn">Tailor résumé</span><span class="btn">Save</span></div>
+        </div>
+      </section>
+
+      <!-- scene 2: the employer's application form -->
+      <section class="scene" id="apply">
+        <div class="nw-top">
+          <div class="nw-logo">N</div><b>Northwind Labs</b><span>Careers</span>
+          <div class="steps">
+            <div class="st on"><span class="n">1</span>My information</div>
+            <div class="st"><span class="n">2</span>Experience</div>
+            <div class="st"><span class="n">3</span>Questions</div>
+            <div class="st"><span class="n">4</span>Review</div>
+          </div>
+        </div>
+        <div id="scroller">
+          <div id="page">
+            <div class="jobcard">
+              <h3>Senior Software Engineer, Platform</h3>
+              <p>Chicago, IL · Hybrid<br>Full-time · Req #4471</p>
+              <p style="margin-top:12px">Build the services that move millions of shipments a day across Northwind's logistics network.</p>
+            </div>
+            <div class="form" id="form">
+              <div id="beam"></div>
+              <div class="sec" id="s-contact"><h4>YOUR DETAILS</h4>
+                <div class="grid g2">
+                  <div class="f"><label>First name</label><div class="in" data-f="first"></div></div>
+                  <div class="f"><label>Last name</label><div class="in" data-f="last"></div></div>
+                  <div class="f"><label>Email</label><div class="in" data-f="email"></div></div>
+                  <div class="f"><label>Phone</label><div class="in" data-f="phone"></div></div>
+                </div>
+                <div class="grid g1" style="margin-top:12px"><div class="f"><label>LinkedIn profile</label><div class="in" data-f="linkedin"></div></div></div>
+              </div>
+              <div class="sec" id="s-address"><h4>ADDRESS</h4>
+                <div class="grid g1"><div class="f"><label>Street address</label><div class="in" data-f="street"></div></div></div>
+                <div class="grid g3" style="margin-top:12px">
+                  <div class="f"><label>City</label><div class="in" data-f="city"></div></div>
+                  <div class="f" style="position:relative"><label>State</label><div class="in sel" data-f="state"></div>
+                    <div class="menu" id="statemenu" style="left:0;right:0;top:72px"><div>Idaho</div><div>Illinois</div><div>Indiana</div><div>Iowa</div></div></div>
+                  <div class="f"><label>ZIP code</label><div class="in" data-f="zip"></div></div>
+                </div>
+              </div>
+              <div class="sec" id="s-resume"><h4>RÉSUMÉ</h4>
+                <div class="drop" id="drop">
+                  <span id="dropempty" style="display:flex;align-items:center;gap:10px"><b style="color:var(--nw)">Attach file</b> or drop it here · PDF or Word</span>
+                  <div class="filecard" id="filecard"><div class="pdf">PDF</div><div><div style="font-weight:600;color:#1d2724">Jane_Doe_Resume.pdf <span style="color:#7d8a85;font-weight:400">· 182 KB</span></div><div class="bar"><i id="upbar"></i></div></div><div class="in" style="border:0;background:none;width:30px;padding:0" data-f="resume"></div></div>
+                </div>
+              </div>
+              <div class="sec" id="s-work"><h4>WORK EXPERIENCE</h4>
+                <div class="job" id="job1"><div class="hd"><span>Work experience 1</span><span>Added by SanaAI</span></div>
+                  <div class="grid g3"><div class="f"><label>Job title</label><div class="in" data-f="j1t"></div></div><div class="f"><label>Company</label><div class="in" data-f="j1c"></div></div><div class="f"><label>Dates</label><div class="in" data-f="j1d"></div></div></div>
+                  <div class="ghostadd" id="ghost1">+ Add work experience</div></div>
+                <div class="job" id="job2"><div class="hd"><span>Work experience 2</span><span>Added by SanaAI</span></div>
+                  <div class="grid g3"><div class="f"><label>Job title</label><div class="in" data-f="j2t"></div></div><div class="f"><label>Company</label><div class="in" data-f="j2c"></div></div><div class="f"><label>Dates</label><div class="in" data-f="j2d"></div></div></div>
+                  <div class="ghostadd" id="ghost2">+ Add work experience</div></div>
+              </div>
+              <div class="sec" id="s-elig"><h4>ELIGIBILITY</h4>
+                <div class="grid g2">
+                  <div class="f"><label>Are you legally authorized to work in the United States?</label><div class="radios"><span class="rd"><i id="r1y"></i>Yes</span><span class="rd"><i></i>No</span></div></div>
+                  <div class="f"><label>Will you now or in the future require visa sponsorship?</label><div class="radios"><span class="rd"><i id="r2y"></i>Yes</span><span class="rd"><i></i>No</span></div></div>
+                </div>
+              </div>
+              <div class="sec" id="s-edu"><h4>EDUCATION</h4>
+                <div class="grid g3">
+                  <div class="f"><label>School</label><div class="in" data-f="school"></div></div>
+                  <div class="f"><label>Degree</label><div class="in sel" data-f="degree"></div></div>
+                  <div class="f"><label>Field of study</label><div class="in" data-f="field"></div></div>
+                </div>
+              </div>
+              <div class="sec" id="s-q"><h4>A FEW QUESTIONS</h4>
+                <div class="f qwrap" style="margin-bottom:14px"><label>Why do you want to work at Northwind Labs?</label><span class="claude-tag" id="tag1"></span><div class="in ta" data-f="q1"></div></div>
+                <div class="grid g2">
+                  <div class="f qwrap"><label>When could you start?</label><span class="claude-tag" id="tag2"></span><div class="in" data-f="q2"></div></div>
+                  <div class="f"><label>How did you hear about this role?</label><div class="in" data-f="q3"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="halo"></div>
+        <div id="pill">
+          <div class="logo"><svg class="prog" viewBox="0 0 50 50"><circle id="progarc" cx="25" cy="25" r="23" stroke="#9cf0bf" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5" transform="rotate(-90 25 25)"/></svg><img src="logo.png" alt=""></div>
+          <span id="pilllabel">Fill form</span><span class="cnt" id="pillcnt">24 fields</span>
+        </div>
+        <div id="flychip"><div class="pdf">PDF</div>Jane_Doe_Resume.pdf</div>
+      </section>
+    </div>
+
+    <div id="finale">
+      <div id="veil"></div>
+      <div class="card" id="card">
+        <div class="eyebrow">SANAAI AUTOFILL</div>
+        <h2>Application ready in <em id="secs">11.0 s</em></h2>
+        <div class="lede">Every field filled from your profile. Nothing sent until you review and press Submit.</div>
+        <div class="stats">
+          <div class="stat"><b id="st1">24</b><span>fields filled</span></div>
+          <div class="stat"><b>1</b><span>résumé attached</span></div>
+          <div class="stat"><b>2</b><span>answers written by Claude</span></div>
+        </div>
+        <div class="cmp">
+          <span>Typing it yourself</span><div class="tr"><i id="cmp1" style="background:#cfcbe0"></i></div><span class="v">~15 min</span>
+          <span style="color:var(--accent);font-weight:700">With SanaAI</span><div class="tr"><i id="cmp2" style="background:linear-gradient(90deg,#4a3fb0,#7d6ff0)"></i></div><span class="v" style="color:var(--accent);font-weight:700">11 s</span>
+        </div>
+        <div class="ats">Works on <span>WORKDAY</span><span>GREENHOUSE</span><span>LEVER</span><span>ASHBY</span><span>+ MORE</span></div>
+      </div>
+    </div>
+  </div>
+
+  <svg id="cursor" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div id="ripple"></div>
+  <div id="fade"></div>
+</div>
+
+<script>
+/* Deterministic timeline: render(t) sets every element from the time t (seconds),
+   so frames can be captured one by one at an exact frame rate. */
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const backOut = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+
+const FILL_START = 5.3;        // pill clicked
+const TOTAL = 20.0;
+const FILL_END = 16.3;          // last field done → 11.0 s of filling            // loop length
+
+// feed rows
+const ROWS = [
+  ['Senior Software Engineer, Platform', 'Northwind Labs · Chicago, IL', 94, true],
+  ['Backend Engineer, Payments', 'Lumen Pay · Remote (US)', 88, false],
+  ['ML Platform Engineer', 'Orbital AI · San Francisco, CA', 85, false],
+  ['Software Engineer II, Infra', 'Cobalt Cloud · Seattle, WA', 81, false],
+  ['Full Stack Engineer', 'Harbor Health · Austin, TX', 77, false],
+  ['Site Reliability Engineer', 'Atlas Freight · Denver, CO', 74, false],
+];
+$('#rows').innerHTML = ROWS.map(([t, m, s, sel], i) => `
+  <div class="row ${sel ? 'sel' : ''}">
+    <div class="ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" stroke="#ecebf3" stroke-width="4" fill="none"/>
+      <circle class="arc" data-s="${s}" cx="23" cy="23" r="19" stroke="${s >= 85 ? '#4a3fb0' : '#8a82d6'}" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg><b class="num">0</b></div>
+    <div><div class="t">${t}</div><div class="m">${m}${i < 3 ? '<span class="pill-s h1b">H-1B likely</span>' : ''}</div></div>
+  </div>`).join('');
+
+// field fill schedule: [field, value, start, typing duration]
+const F = (f, v, s, d) => ({ f, v, s, d });
+const FIELDS = [
+  F('first', 'Jane', 5.55, .22), F('last', 'Doe', 5.8, .2), F('email', 'jane.doe@example.com', 6.0, .42),
+  F('phone', '+1 (555) 010-0123', 6.35, .38), F('linkedin', 'linkedin.com/in/jane-doe-demo', 6.7, .45),
+  F('street', '123 Main Street', 7.15, .35), F('city', 'Springfield', 7.45, .3), F('state', 'Illinois', 8.3, 0),
+  F('zip', '62701', 8.4, .2),
+  F('resume', '', 9.75, 0),
+  F('j1t', 'Software Engineer II', 10.15, .32), F('j1c', 'Brightline Logistics', 10.4, .32), F('j1d', '2022 – now', 10.65, .2),
+  F('j2t', 'Software Engineer', 10.95, .3), F('j2c', 'Kestrel Data', 11.2, .25), F('j2d', '2020 – 2022', 11.4, .2),
+  F('school', 'Northern State University', 12.25, .4), F('degree', "Bachelor's", 12.6, 0), F('field', 'Computer Science', 12.7, .3),
+  F('q1', "I've spent four years building Go and Python services that move freight data in real time, and Northwind's platform team is solving the scale problems I enjoy most: high-throughput pipelines, careful on-call, and tools other engineers rely on.", 13.75, 1.9),
+  F('q2', 'Two weeks after an offer.', 15.85, .45),
+  F('q3', 'SanaAI job alert', 13.4, .3),
+];
+const RADIOS = [['#r1y', 11.85], ['#r2y', 12.0]];
+const N_FIELDS = FIELDS.length + RADIOS.length;   // 24
+const CLAUDE = { q1: '#tag1', q2: '#tag2' };
+const fieldEl = {};
+document.querySelectorAll('[data-f]').forEach((el) => { fieldEl[el.dataset.f] = el; });
+
+// scroll keyframes: [time, section id] → page translates so the section sits near the top
+let SCROLL = [];
+const scrollFor = (id) => Math.max(0, $(id).offsetTop - 18 + $('#form').offsetTop - 28);
+let MAXY = 0;
+function initScroll() {
+  MAXY = maxScroll();
+  SCROLL = [[0, 0], [7.0, 0], [7.55, scrollFor('#s-address') - 60], [9.0, scrollFor('#s-address') - 60],
+    [9.5, scrollFor('#s-resume') - 40], [10.0, scrollFor('#s-resume') + 60], [11.5, scrollFor('#s-work') + 120],
+    [12.1, scrollFor('#s-elig') - 10], [13.2, scrollFor('#s-edu') + 40], [13.7, scrollFor('#s-q') - 30],
+    [16.6, scrollFor('#s-q') - 30]];
+}
+function maxScroll() { return Math.max(0, $('#page').offsetHeight - $('#scroller').clientHeight); }
+function scrollAt(t) {
+  for (let i = 1; i < SCROLL.length; i++) {
+    const [t0, y0] = SCROLL[i - 1], [t1, y1] = SCROLL[i];
+    if (t <= t1) return Math.min(MAXY, lerp(y0, y1, easeInOut(prog(t, t0, t1))));
+  }
+  return Math.min(MAXY, SCROLL[SCROLL.length - 1][1]);
+}
+
+const CHECK = '<span class="ok"><svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.8 9 9.8 3.4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+const SPARK = '<svg class="spark" viewBox="0 0 16 16"><path d="M8 0c.6 3.9 2.1 6.4 8 8-5.9 1.6-7.4 4.1-8 8-.6-3.9-2.1-6.4-8-8 5.9-1.6 7.4-4.1 8-8Z" fill="currentColor"/></svg>';
+
+function renderField(x, t) {
+  const el = fieldEl[x.f];
+  if (!el) return;
+  if (x.f === 'resume') { el.innerHTML = t >= x.s ? CHECK : ''; el.style.opacity = t >= x.s ? 1 : 0; return; }
+  const p = x.d ? prog(t, x.s, x.s + x.d) : (t >= x.s ? 1 : 0);
+  const typing = t >= x.s && p < 1;
+  const done = p >= 1;
+  const isClaude = !!CLAUDE[x.f];
+  let txt = '';
+  if (t >= x.s) {
+    if (isClaude) {                      // Claude streams by words
+      const words = x.v.split(' ');
+      txt = words.slice(0, Math.ceil(words.length * p)).join(' ');
+    } else txt = x.v.slice(0, Math.ceil(x.v.length * p));
+  }
+  const caret = typing ? '<span class="caret"></span>' : '';
+  const sinceDone = t - (x.s + x.d);
+  const pop = done ? backOut(clamp(sinceDone / 0.28)) : 0;
+  el.innerHTML = txt + caret + (done ? CHECK.replace('class="ok"', `class="ok" style="transform:scale(${pop});background:${isClaude ? '#c17d32' : '#2f7a52'}"`) : '');
+  // border: accent while typing, green flash after, amber stays on Claude answers
+  let border = '#d5ddd9', shadow = 'none', bg = '#fbfcfc';
+  if (typing) { border = '#6b5fe0'; shadow = '0 0 0 4px rgba(107,95,224,.16)'; bg = '#fff'; }
+  else if (done && isClaude) { border = '#d9a467'; shadow = '0 0 0 4px rgba(217,164,103,.18)'; bg = '#fffaf2'; }
+  else if (done) {
+    const k = 1 - clamp((sinceDone - 0.25) / 0.7);
+    border = k > 0 ? `rgba(47,122,82,${0.35 + 0.65 * k})` : '#cfe0d7';
+    shadow = k > 0 ? `0 0 0 ${4 * k}px rgba(47,122,82,${0.18 * k})` : 'none';
+    bg = '#f6fbf8';
+  }
+  el.style.borderColor = border; el.style.boxShadow = shadow; el.style.background = bg;
+}
+
+// cursor path: [time, x, y] in stage coordinates
+let CUR = [];
+function stagePos(sel, dx = 0.5, dy = 0.5) {
+  const r = $(sel).getBoundingClientRect();
+  return [r.left + r.width * dx, r.top + r.height * dy];
+}
+let APPLY_POS, PILL_POS, DROP_POS;
+function initCursor() {
+  $('#feed').style.opacity = 1; $('#apply').style.opacity = 1;
+  APPLY_POS = stagePos('#applybtn', 0.42, 0.55);
+  PILL_POS = stagePos('#pill', 0.5, 0.52);
+  CUR = [[0, 1180, 900], [1.4, 1180, 900], [2.55, APPLY_POS[0], APPLY_POS[1]], [3.6, APPLY_POS[0] + 40, APPLY_POS[1] + 30],
+    [4.2, 1150, 760], [5.05, PILL_POS[0], PILL_POS[1]], [6.2, PILL_POS[0] + 6, PILL_POS[1] + 4], [7.2, 1530, 1040]];
+}
+function cursorAt(t) {
+  for (let i = 1; i < CUR.length; i++) {
+    const [t0, x0, y0] = CUR[i - 1], [t1, x1, y1] = CUR[i];
+    if (t <= t1) { const e = easeInOut(prog(t, t0, t1)); return [lerp(x0, x1, e), lerp(y0, y1, e)]; }
+  }
+  const l = CUR[CUR.length - 1]; return [l[1], l[2]];
+}
+
+function ripple(t, at, pos) {
+  const p = prog(t, at, at + 0.5);
+  if (t < at || p >= 1) return null;
+  return { x: pos[0], y: pos[1], s: 0.3 + 1.2 * easeOut(p), o: 1 - p };
+}
+
+function render(t) {
+  // ── window entrance + loop fade ──
+  const fadeIn = 1 - prog(t, 0, 0.5);
+  const fadeOut = prog(t, TOTAL - 0.45, TOTAL);
+  $('#fade').style.opacity = Math.max(fadeIn, fadeOut);
+  const enter = easeOut(prog(t, 0, 0.9));
+  $('#win').style.transform = `translateY(${(1 - enter) * 26}px) scale(${0.985 + 0.015 * enter})`;
+
+  // ── scene switch ──
+  const sw = prog(t, 3.05, 3.5);
+  const onApply = t >= 3.05;
+  // a quick slide, both pages opaque: a crossfade's tiny per-frame changes leave ghosts in the GIF
+  const se = easeInOut(sw);
+  $('#feed').style.transform = `translateX(${-1440 * se}px)`;
+  $('#apply').style.transform = `translateX(${1440 * (1 - se)}px)`;
+  $('#feed').style.display = sw >= 1 ? 'none' : 'flex';
+  $('#apply').style.display = sw <= 0 ? 'none' : 'block';
+  $('#urltext').innerHTML = onApply
+    ? '<b>careers.northwindlabs.example</b>/apply/4471/my-information'
+    : '<b>localhost</b>/feed';
+
+  // ── feed: score rings count up, apply button pressed ──
+  document.querySelectorAll('.row').forEach((row, i) => {
+    const p = easeOut(prog(t, 0.35 + i * 0.09, 1.35 + i * 0.09));
+    const s = +row.querySelector('.arc').dataset.s;
+    row.querySelector('.arc').style.strokeDashoffset = 119.4 * (1 - p * s / 100);
+    row.querySelector('.num').textContent = Math.round(p * s);
+    row.style.opacity = prog(t, 0.2 + i * 0.07, 0.6 + i * 0.07);
+    row.style.transform = `translateY(${(1 - easeOut(prog(t, 0.2 + i * 0.07, 0.8 + i * 0.07))) * 12}px)`;
+  });
+  const bp = easeOut(prog(t, 0.7, 1.9));
+  $('#bigarc').style.strokeDashoffset = 263.9 * (1 - bp * 0.94);
+  $('#bignum').textContent = Math.round(bp * 94);
+  ['#m1', '#m2', '#m3'].forEach((m, i) => { const p = prog(t, 1.4 + i * 0.18, 1.75 + i * 0.18); $(m).style.opacity = p; $(m).style.transform = `translateX(${(1 - easeOut(p)) * 10}px)`; });
+  const press = t > 2.5 && t < 2.75 ? 0.95 : 1;
+  $('#applybtn').style.transform = `scale(${press})`;
+
+  // ── apply page: scroll, pill, fields ──
+  const y = scrollAt(t);
+  $('#page').style.transform = `translateY(${-y}px)`;
+  document.querySelector('.jobcard').style.transform = `translateY(${y}px)`;
+
+  FIELDS.forEach((x) => renderField(x, t));
+  RADIOS.forEach(([sel, at]) => {
+    const p = backOut(clamp((t - at) / 0.3));
+    $(sel).style.setProperty('--s', t >= at ? p : 0);
+    $(sel).style.borderColor = t >= at ? '#0f5c4a' : '#9fb0a9';
+  });
+  // state dropdown: opens, highlight walks down, picks Illinois
+  const sm = $('#statemenu');
+  const so = prog(t, 7.75, 7.9), sc = prog(t, 8.22, 8.32);
+  sm.style.opacity = t < 7.75 || t > 8.32 ? 0 : (t < 8.22 ? so : 1 - sc);
+  sm.style.transform = `translateY(${(1 - easeOut(so)) * -6}px)`;
+  const hiIdx = t < 7.95 ? 0 : 1;
+  sm.querySelectorAll('div').forEach((d, i) => { d.className = i === hiIdx ? 'hi' : ''; });
+  if (t >= 7.75 && t < 8.3) { fieldEl.state.style.borderColor = '#6b5fe0'; fieldEl.state.style.boxShadow = '0 0 0 4px rgba(107,95,224,.16)'; }
+
+  // work experience entries reveal (the ghost "Add" button gets clicked by SanaAI)
+  [['#ghost1', 9.9], ['#ghost2', 10.7]].forEach(([g, at]) => {
+    const p = prog(t, at, at + 0.22);
+    $(g).style.opacity = 1 - p;
+    $(g).style.transform = `scale(${1 - 0.03 * p})`;
+  });
+
+  // résumé chip flies from the pill into the drop zone
+  const fly = $('#flychip');
+  const fp = prog(t, 9.05, 9.75);
+  if (t >= 9.05 && t < 9.85) {
+    const from = PILL_POS, dr = $('#drop').getBoundingClientRect();
+    const to = [dr.left + 150, dr.top + dr.height / 2];
+    const e = easeInOut(fp);
+    const x = lerp(from[0] - 120, to[0] - 120, e);
+    const yy = lerp(from[1] - 30, to[1] - 26, e) - Math.sin(e * Math.PI) * 140;
+    fly.style.display = 'flex';
+    fly.style.left = x + 'px'; fly.style.top = yy + 'px';
+    fly.style.transform = `rotate(${Math.sin(e * Math.PI) * -8}deg) scale(${0.85 + 0.15 * Math.sin(e * Math.PI)})`;
+    fly.style.opacity = t > 9.75 ? 1 - prog(t, 9.75, 9.85) : prog(t, 9.05, 9.15);
+  } else fly.style.display = 'none';
+  const landed = t >= 9.72;
+  $('#dropempty').style.display = landed ? 'none' : 'flex';
+  $('#filecard').style.display = landed ? 'flex' : 'none';
+  $('#upbar').style.width = `${easeOut(prog(t, 9.72, 10.1)) * 100}%`;
+  $('#drop').style.borderColor = t > 9.5 && t < 9.9 ? '#6b5fe0' : (landed ? '#9fd0b4' : '#b9c6c0');
+  $('#drop').style.background = t > 9.5 && t < 9.9 ? '#f3f1ff' : (landed ? '#f6fbf8' : '#fff');
+  $('#drop').style.borderStyle = landed ? 'solid' : 'dashed';
+
+  // Claude tags on the two written answers
+  [['#tag1', 13.2, 13.75 + 1.9], ['#tag2', 15.6, 15.85 + 0.45]].forEach(([sel, at, done]) => {
+    const el = $(sel);
+    el.style.opacity = prog(t, at, at + 0.2);
+    if (t < done) {
+      const dots = '.'.repeat(1 + Math.floor((t * 4) % 3));
+      el.innerHTML = `<span style="color:#c4672b">${SPARK}</span>Claude is writing${dots}`;
+      el.style.background = '#fdf0e6'; el.style.color = '#a4521f';
+    } else {
+      el.innerHTML = '✳ Written by Claude · give it a read';
+      el.style.background = '#fbf3e8'; el.style.color = '#9a5b28';
+    }
+  });
+
+  // scanning beam travels down the visible form while filling
+  const beamOn = t >= FILL_START && t < 16.4;
+  const beam = $('#beam');
+  beam.style.opacity = beamOn ? 0.9 * Math.min(prog(t, FILL_START, FILL_START + 0.3), 1 - prog(t, 16.1, 16.4)) : 0;
+  const cycle = ((t - FILL_START) % 1.6) / 1.6;
+  beam.style.top = (y - $('#form').offsetTop - 140 + cycle * 900) + 'px';
+
+  // pill
+  const pill = $('#pill');
+  const pin = backOut(prog(t, 3.75, 4.25));
+  pill.style.transform = `translateY(${(1 - pin) * 90}px) scale(${t > 5.15 && t < 5.4 ? 0.94 : 1})`;
+  pill.style.opacity = prog(t, 3.75, 3.95);
+  const filled = FIELDS.filter((x) => t >= x.s + x.d).length + RADIOS.filter(([, at]) => t >= at).length;
+  const asking = (t >= 13.2 && t < 15.65) || (t >= 15.6 && t < 16.3);
+  const allDone = t >= FILL_END;
+  const elapsed = Math.max(0, Math.min(t, FILL_END) - FILL_START);
+  if (t < FILL_START) { $('#pilllabel').textContent = 'Fill form'; $('#pillcnt').textContent = `${N_FIELDS} fields`; pill.style.background = 'var(--accent)'; }
+  else if (allDone) { $('#pilllabel').textContent = `${N_FIELDS} fields filled`; $('#pillcnt').textContent = `${elapsed.toFixed(1)} s`; pill.style.background = '#2f7a52'; }
+  else if (asking) { $('#pilllabel').textContent = 'Asking Claude…'; $('#pillcnt').textContent = `${filled}/${N_FIELDS}`; pill.style.background = 'linear-gradient(90deg,#4a3fb0,#b45f3a)'; }
+  else { $('#pilllabel').textContent = 'Filling…'; $('#pillcnt').textContent = `${filled}/${N_FIELDS}`; pill.style.background = 'var(--accent)'; }
+  $('#progarc').style.strokeDashoffset = 144.5 * (1 - filled / N_FIELDS);
+  $('#progarc').style.opacity = t >= FILL_START ? 1 : 0;
+  // inviting pulse before the click
+  const halo = $('#halo'); const pr = pill.getBoundingClientRect(), wr = $('#viewport').getBoundingClientRect();
+  const hp = t > 4.2 && t < 5.2 ? ((t - 4.2) % 0.5) / 0.5 : -1;
+  halo.style.left = (pr.left - wr.left) + 'px'; halo.style.top = (pr.top - wr.top) + 'px';
+  halo.style.width = pr.width + 'px'; halo.style.height = pr.height + 'px';
+  halo.style.boxShadow = hp >= 0 ? `0 0 0 ${hp * 16}px rgba(107,95,224,${0.35 * (1 - hp)})` : 'none';
+
+  // step indicator moves on with the sections
+  const stepIdx = t < 9.9 ? 0 : t < 13.2 ? 1 : t < 16.4 ? 2 : 3;
+  document.querySelectorAll('.steps .st').forEach((s, i) => { s.className = 'st' + (i === stepIdx ? ' on' : ''); });
+
+  // ── finale card ──
+  const fin = prog(t, 16.7, 16.95);
+  $('#finale').style.display = t >= 16.7 ? 'grid' : 'none';
+  $('#veil').style.opacity = easeOut(fin);
+  const cp = backOut(prog(t, 16.8, 17.35));
+  $('#card').style.opacity = prog(t, 16.8, 17.0);
+  $('#card').style.transform = `translateY(${(1 - cp) * 40}px) scale(${0.96 + 0.04 * cp})`;
+  $('#secs').textContent = `${(easeOut(prog(t, 16.9, 17.7)) * (FILL_END - FILL_START)).toFixed(1)} s`;
+  $('#st1').textContent = Math.round(easeOut(prog(t, 17.0, 17.7)) * N_FIELDS);
+  $('#cmp1').style.width = `${easeOut(prog(t, 17.4, 18.4)) * 100}%`;
+  $('#cmp2').style.width = `${easeOut(prog(t, 17.6, 17.9)) * 1.6}%`;
+
+  // ── cursor + ripples ──
+  const [cx, cy] = cursorAt(t);
+  const cur = $('#cursor');
+  cur.style.transform = `translate(${cx - 4}px, ${cy - 3}px) scale(${(t > 2.5 && t < 2.7) || (t > 5.1 && t < 5.3) ? 0.88 : 1})`;
+  cur.style.opacity = t < 0.6 ? 0 : (t > 6.8 ? 1 - prog(t, 6.8, 7.2) : 1);
+  const r = ripple(t, 2.55, APPLY_POS) || ripple(t, 5.12, PILL_POS);
+  const rp = $('#ripple');
+  if (r) { rp.style.display = 'block'; rp.style.transform = `translate(${r.x - 30}px, ${r.y - 30}px) scale(${r.s})`; rp.style.opacity = r.o; }
+  else rp.style.display = 'none';
+}
+
+window.TOTAL = TOTAL;
+window.ready = new Promise((res) => {
+  const go = () => { initScroll(); initCursor(); render(0); res(true); };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+});
+</script>
+</body>
+</html>

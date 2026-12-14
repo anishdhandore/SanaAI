@@ -150,6 +150,7 @@ docs/*
 !docs/screenshot-light.png
 !docs/screenshot-dark.png
 !docs/demo.gif
+!docs/demo-src/
 !docs/social-preview.png
 !docs/GETTING-STARTED.md
 !docs/runner-containers.jpg
