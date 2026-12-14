@@ -251,6 +251,7 @@ class Company(AccountScoped, Base):
     # See Search.warning_acknowledged_at — same contract, per company.
     warning_acknowledged_at = Column(DateTime(timezone=True), nullable=True)
     notes = Column(Text, nullable=True)
+    industry = Column(String, nullable=True)   # e.g. "Semiconductors"; drives the Jobs → Industry filter
 
 
 class VisaCache(Base):
@@ -877,6 +878,7 @@ def create_tables():
         conn.execute(text(
             "ALTER TABLE searches ADD COLUMN IF NOT EXISTS exclude_active_companies BOOLEAN DEFAULT FALSE"
         ))
+        conn.execute(text("ALTER TABLE companies ADD COLUMN IF NOT EXISTS industry VARCHAR"))
         conn.commit()
 
 

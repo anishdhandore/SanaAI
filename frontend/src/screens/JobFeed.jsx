@@ -110,7 +110,7 @@ const everyText = (min) => {
   if (!h) return part(r, 'minute')
   return r ? `${part(h, 'hour')} ${part(r, 'minute')}` : part(h, 'hour')
 }
-const DEFAULTS = { status: ['new'], company: [], source: [], h1b_verdict: [], location: [], arrangement: [], link_kind: [], open_state: [], min_score: '', min_salary: '', max_salary: '' }
+const DEFAULTS = { status: ['new'], company: [], industry: [], role: [], source: [], h1b_verdict: [], location: [], arrangement: [], link_kind: [], open_state: [], min_score: '', min_salary: '', max_salary: '' }
 
 // small dropdown shell (trigger pill + panel + backdrop). Flips to right-align
 // when the panel would overflow the viewport's right edge.
@@ -250,6 +250,8 @@ export default function V2JobFeed() {
   }, [extActive])
 
   const [companyList, setCompanyList] = useState([])
+  const [industryList, setIndustryList] = useState([])   // [{name, count}] — the company's industry; 'none' = unlabelled
+  const [roleList, setRoleList] = useState([])           // [{name, label, count}] — job title groups
   const [locationList, setLocationList] = useState([])   // [{key, name, count, level}] — coarse to fine
   const [arrangementCounts, setArrangementCounts] = useState({})
   const [sourceList, setSourceList] = useState([])
@@ -324,6 +326,8 @@ export default function V2JobFeed() {
     const p = {}
     if (filters.status.length) p.status = filters.status.join(',')   // nothing picked = every status; the first-run default is New (DEFAULTS)
     if (filters.company.length) p.company = filters.company.join(',')
+    if (filters.industry.length) p.industry = filters.industry.join(',')
+    if (filters.role.length) p.role = filters.role.join(',')
     if (filters.source.length) p.source = filters.source.join(',')
     if (filters.h1b_verdict.length) p.h1b_verdict = filters.h1b_verdict.join(',')
     if (filters.location.length) p.location = filters.location.join(',')
@@ -348,6 +352,8 @@ export default function V2JobFeed() {
   const loadFacets = useCallback(() => api.get('/jobs/facets', { params: facetParamsRef.current }).then(({ data }) => {
     const named = (rows) => (rows || []).filter((x) => x && x.name != null)
     setCompanyList(named(data.companies))
+    setIndustryList(named(data.industries))
+    setRoleList(named(data.roles))
     setLocationList((data.locations || []).filter((x) => x && x.key))
     setArrangementCounts(Object.fromEntries((data.arrangements || []).map((x) => [x.name, x.count])))
     setSourceList(named(data.sources).map((x) => x.name))
@@ -1092,7 +1098,7 @@ export default function V2JobFeed() {
   const dCached = cachedAvail   // hoisted above the frame effects, which need it too
   // T7-08: no job in any status under the other (default, empty) filters = never scraped into
   const neverScraped = facetsOk && !dSearch && !searchId
-    && ['company', 'source', 'h1b_verdict', 'location', 'arrangement', 'link_kind', 'open_state'].every((k) => !(filters[k] || []).length)
+    && ['company', 'industry', 'role', 'source', 'h1b_verdict', 'location', 'arrangement', 'link_kind', 'open_state'].every((k) => !(filters[k] || []).length)
     && filters.min_score === '' && !filters.min_salary && !filters.max_salary
     && Object.values(statusCounts).reduce((a, n) => a + (Number(n) || 0), 0) === 0
 
@@ -1162,6 +1168,36 @@ export default function V2JobFeed() {
                 <Helper size="xs" style={{ padding: '6px 8px 2px' }}>Picking a country or province keeps everything under it</Helper>
               </>
             ) : <div style={{ padding: 8, fontSize: 12, color: 'var(--muted)' }}>No places</div>
+          })()}
+        </Drop>
+        <Drop label={`Job title${filters.role.length ? ` · ${filters.role.length}` : ''}`} active={filters.role.length > 0} onClear={() => setF({ role: [] })} open={menu === 'role'} onToggle={() => setMenu(menu === 'role' ? null : 'role')} width={248}>
+          {roleList.length ? (
+            <>
+              {roleList.map((r) => (
+                <MenuItem key={r.name} ellipsis onClick={() => togF('role', r.name)} hint={r.count} hintMono
+                  icon={<UICheck checked={filters.role.includes(r.name)} size="md" />}>
+                  {r.label}
+                </MenuItem>
+              ))}
+              <Helper size="xs" style={{ padding: '6px 8px 2px' }}>Matches words in the job title · picks combine</Helper>
+            </>
+          ) : <div style={{ padding: 8, fontSize: 12, color: 'var(--muted)' }}>No titles</div>}
+        </Drop>
+        <Drop label={`Industry${filters.industry.length ? ` · ${filters.industry.length}` : ''}`} active={filters.industry.length > 0} onClear={() => setF({ industry: [] })} open={menu === 'industry'} onToggle={() => setMenu(menu === 'industry' ? null : 'industry')} width={300}>
+          {(() => {
+            // picked industries pin to the top, keeping the backend's count-desc order
+            const sorted = [...industryList].sort((a, b) => (filters.industry.includes(b.name) ? 1 : 0) - (filters.industry.includes(a.name) ? 1 : 0))
+            return sorted.length ? (
+              <>
+                {sorted.map((x) => (
+                  <MenuItem key={x.name} ellipsis onClick={() => togF('industry', x.name)} hint={x.count} hintMono
+                    icon={<UICheck checked={filters.industry.includes(x.name)} size="md" />}>
+                    {x.name === 'none' ? 'No industry set' : x.name}
+                  </MenuItem>
+                ))}
+                <Helper size="xs" style={{ padding: '6px 8px 2px' }}>Set a company's industry on the Companies screen</Helper>
+              </>
+            ) : <div style={{ padding: 8, fontSize: 12, color: 'var(--muted)' }}>No industries yet</div>
           })()}
         </Drop>
         <Drop label={`Company${filters.company.length ? ` · ${filters.company.length}` : ''}`} active={filters.company.length > 0} onClear={() => setF({ company: [] })} open={menu === 'company'} onToggle={() => setMenu(menu === 'company' ? null : 'company')} width={248}>
