@@ -14,7 +14,7 @@ from backend.scraper._shared.dedup import make_external_id, make_content_hash
 from backend.scraper._shared.posting_links import counts_as_new
 from backend.scraper._shared.postings import resolve_short_links
 from backend.scraper._shared.browser import _get_browser, _new_page, _close_page
-from backend.scraper._shared.filters import _apply_company_filters, include_hit
+from backend.scraper._shared.filters import _apply_company_filters, effective_include_expr, include_hit
 from backend.scraper._shared import levels_jobs
 from backend.scraper._shared.link_kinds import EASY_APPLY
 
@@ -559,8 +559,9 @@ async def run(search: Search, shared=None) -> dict:
             for j in kept_jobs:
                 by_company[j.get("company", "")].append(j)
 
-            from backend.models.db import get_global_title_exclude
+            from backend.models.db import get_global_title_exclude, get_global_title_include
             _gte_list = get_global_title_exclude(db_temp)
+            _gti = get_global_title_include(db_temp)
             filtered_jobs = []
             for company_name, company_jobs in by_company.items():
                 if not company_name:
@@ -573,8 +574,8 @@ async def run(search: Search, shared=None) -> dict:
                     continue
                 from backend.models.db import find_company_by_name
                 company_obj = find_company_by_name(db_temp, company_name)
-                if company_obj and (company_obj.title_exclude_keywords or (company_obj.title_include_expr and company_obj.title_include_expr.strip()) or _gte_list):
-                    kept, rej = _apply_company_filters(company_jobs, company_obj, _gte_list)
+                if company_obj and (company_obj.title_exclude_keywords or effective_include_expr(company_obj, _gti) or _gte_list):
+                    kept, rej = _apply_company_filters(company_jobs, company_obj, _gte_list, _gti)
                     if rej:
                         logger.info(f"levels.fyi: company filter '{company_name}' removed {len(rej)} jobs: {[r['title'] for r in rej[:5]]}")
                     filtered_jobs.extend(kept)

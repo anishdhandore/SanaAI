@@ -556,7 +556,9 @@ async def test_scrape_company(company_id: str, db: Session = Depends(get_db)):
     if not urls:
         raise HTTPException(status_code=400, detail="No scrape URLs configured")
 
-    include_expr = company.title_include_expr
+    from backend.models.db import get_global_title_include
+    from backend.scraper._shared.filters import effective_include_expr
+    include_expr = effective_include_expr(company, get_global_title_include(db))
     exclude_kws = [kw.lower() for kw in (company.title_exclude_keywords or [])]
     # Mirrors the live scraper: title_exclude_global is applied at INSERT time (see
     # scraper/sources/company_pages.py:_apply_company_filters), so this reports what would actually save.
@@ -694,7 +696,7 @@ async def test_scrape_company(company_id: str, db: Session = Depends(get_db)):
             matched_exclude = [kw for kw in exclude_kws if re.search(r'\b' + re.escape(kw) + r'\b', title_lower)]
             if matched_exclude:
                 reason = f"Excluded by: {', '.join(matched_exclude)}"
-            elif include_expr and include_expr.strip():
+            elif include_expr:
                     if not match_title_expr(include_expr, j["title"]):
                         reason = f"No match for: {include_expr}"
 

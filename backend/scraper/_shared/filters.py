@@ -267,9 +267,18 @@ def _validate_job(title: str, url: str) -> str | None:
 
 # ── Per-company keyword filters ───────────────────────────────────────────────
 
-def _apply_company_filters(jobs: list[dict], company, global_title_exclude: list = None) -> tuple[list[dict], list[dict]]:
-    """Filter jobs using per-company title_include_expr and title_exclude_keywords; returns (kept, rejected)."""
-    include_expr = company.title_include_expr
+def effective_include_expr(company, global_title_include: str | None = None) -> str:
+    """The title-include expression a company's scrape uses: its own title_include_expr when set,
+    otherwise the install-wide title_include_global; "" keeps every title."""
+    own = (getattr(company, "title_include_expr", None) or "").strip()
+    return own or (global_title_include or "").strip()
+
+
+def _apply_company_filters(jobs: list[dict], company, global_title_exclude: list = None,
+                           global_title_include: str | None = None) -> tuple[list[dict], list[dict]]:
+    """Filter jobs by a company's title include expression (its own, else the global default) and
+    its title_exclude_keywords plus the global exclude list; returns (kept, rejected)."""
+    include_expr = effective_include_expr(company, global_title_include)
     merged = list(set((company.title_exclude_keywords or []) + (global_title_exclude or [])))
     exclude_kws = [kw.lower() for kw in merged]
 
@@ -280,7 +289,7 @@ def _apply_company_filters(jobs: list[dict], company, global_title_exclude: list
         if any(re.search(r'\b' + re.escape(kw) + r'\b', title_lower) for kw in exclude_kws):
             rejected.append(j)
             continue
-        if include_expr and include_expr.strip():
+        if include_expr:
             if not match_title_expr(include_expr, j["title"]):
                 rejected.append(j)
                 continue
