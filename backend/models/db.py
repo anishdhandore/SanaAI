@@ -337,6 +337,10 @@ class Job(AccountScoped, Base):
     h1b_jd_flag = Column(Boolean, default=False)
     h1b_jd_snippet = Column(String, nullable=True)
     h1b_verdict = Column(String, nullable=True)  # likely | unlikely | unknown
+    # Set from title + description on every write (analyzer/job_level.py): intern | entry | mid |
+    # senior | lead | unknown, and the first years of experience the description asks for.
+    seniority = Column(String(16), nullable=True, index=True)
+    min_years_exp = Column(Integer, nullable=True)
     cv_scores = Column(JSON, default={})     # {"<résumé id>" | "Tailored" | "Persona": score, ...}
     best_cv_score = Column(Float, nullable=True, index=True)
     best_cv = Column(String, nullable=True)
@@ -478,6 +482,49 @@ for _col in Job.__table__.columns:
     if isinstance(_col.type, String):
         event.listen(getattr(Job, _col.name), "set", _make_job_field_sanitizer(), retval=True)
 del _col
+
+
+def _set_job_seniority(target) -> None:
+    from backend.analyzer.job_level import classify
+    target.seniority, target.min_years_exp = classify(target.title or "", target.description)
+
+
+@event.listens_for(Job, "before_insert")
+def _seniority_on_insert(mapper, connection, target):
+    _set_job_seniority(target)
+
+
+@event.listens_for(Job, "before_update")
+def _seniority_on_update(mapper, connection, target):
+    from sqlalchemy import inspect as _inspect
+    state = _inspect(target)
+    if (state.attrs.title.history.has_changes() or state.attrs.description.history.has_changes()
+            or target.seniority is None):
+        _set_job_seniority(target)
+
+
+def backfill_job_seniority(batch: int = 2000) -> int:
+    """Classify every job that has no seniority yet (rows from before the column, or written
+    by a bulk statement that skips the ORM listeners); returns how many it set. Walks the
+    table once in id order, so each batch is an index range read, not a fresh full scan."""
+    from backend.analyzer.job_level import classify
+    done, last = 0, None
+    with engine.connect() as conn:
+        while True:
+            rows = conn.execute(text(
+                "SELECT id, title, description FROM jobs WHERE seniority IS NULL"
+                + (" AND id > :last" if last is not None else "")
+                + " ORDER BY id LIMIT :n"), {"n": batch, "last": last}).fetchall()
+            if not rows:
+                return done
+            params = []
+            for row in rows:
+                level, years = classify(row.title or "", row.description)
+                params.append({"id": row.id, "s": level, "y": years})
+            conn.execute(text("UPDATE jobs SET seniority = :s, min_years_exp = :y WHERE id = :id"), params)
+            conn.commit()
+            done += len(rows)
+            last = rows[-1].id
 
 
 # ── Applications ─────────────────────────────────────────────────────────────
@@ -885,6 +932,9 @@ def create_tables():
             "ALTER TABLE searches ADD COLUMN IF NOT EXISTS exclude_active_companies BOOLEAN DEFAULT FALSE"
         ))
         conn.execute(text("ALTER TABLE companies ADD COLUMN IF NOT EXISTS industry VARCHAR"))
+        conn.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS seniority VARCHAR(16)"))
+        conn.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS min_years_exp INTEGER"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_jobs_seniority ON jobs (seniority)"))
         conn.commit()
 
 
