@@ -1091,6 +1091,40 @@ async def save_from_extension(body: dict, db: Session = Depends(get_db)):
     return out
 
 
+@router.post("/applied-from-page")
+def applied_from_page(body: dict, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """The extension saw an application go through on a company's site: mark the job that
+    page belongs to as applied, the same way the Feed's "Mark applied" does. A page that
+    matches no stored job changes nothing (`matched: false`); POST /applications is the way
+    to log one SanaAI never saw."""
+    from backend.api.page_match import find_job_for_page, MAX_PAGE_URLS, MAX_URL_LENGTH
+    from backend.models.db import Application
+
+    raw = body.get("urls")
+    if not isinstance(raw, list) or not raw:
+        raise HTTPException(status_code=400, detail="urls must be a non-empty list")
+    urls = [u.strip() for u in raw[:MAX_PAGE_URLS]
+            if isinstance(u, str) and u.strip().lower().startswith(("http://", "https://")) and len(u) <= MAX_URL_LENGTH]
+    if not urls:
+        raise HTTPException(status_code=400, detail="urls must hold http(s) links")
+    company = body.get("company") if isinstance(body.get("company"), str) else ""
+    title = body.get("title") if isinstance(body.get("title"), str) else ""
+
+    job = find_job_for_page(db, urls, company[:300], title[:300])
+    if job is None:
+        return {"matched": False}
+    out = {"matched": True, "id": str(job.id), "company": job.company, "title": job.title}
+    if job.status == "applied" or db.query(Application.id).filter(Application.job_id == job.id).first():
+        return {**out, "already": True, "status": job.status}
+
+    job.status = "applied"
+    job.seen = True
+    db.commit()
+    _record_applied(db, job, background_tasks, source="extension")
+    logger.info("applied-from-page: marked '%s' @ '%s' applied", job.title, job.company)
+    return {**out, "already": False, "status": "applied"}
+
+
 # Statuses a hand-added feed job may start at. `applied` is not one of them:
 # POST /applications owns that path and writes the Application row with it.
 MANUAL_JOB_STATUSES = {"new", "saved"}
@@ -1235,6 +1269,43 @@ def get_job(job_id: str, db: Session = Depends(get_db)):
     )
 
 
+def _record_applied(db: Session, job: Job, background_tasks: BackgroundTasks, source: str) -> tuple:
+    """The rest of marking a job applied, once its status says so: cache the posting, open its
+    Application, and add the company when it is new. Returns the ids of the Application and the
+    Company it created (None for one that already existed), which the Feed's Undo deletes."""
+    created_application_id = None
+    created_company_id = None
+    if job_link(job) and not job.has_cached_page:
+        from backend.api.routes_applications import _cache_job_page
+        background_tasks.add_task(_cache_job_page, str(job.id), job_link(job))
+
+    from backend.models.db import Application
+    from datetime import datetime, timezone
+    existing_app = db.query(Application).filter(Application.job_id == job.id).first()
+    if not existing_app:
+        app = Application(job_id=job.id, status="applied",
+                          status_transitions=[{"from": None, "to": "applied", "at": datetime.now(timezone.utc).isoformat(), "source": source}])
+        db.add(app)
+        db.commit()
+        created_application_id = str(app.id)
+
+    if job.company and job.company.strip():
+        from backend.models.db import Company
+        from backend.accounts.settings import default_resume_ids
+        existing_co = find_company_by_name(db, job.company.strip())
+        if not existing_co:
+            new_co = Company(
+                name=job.company.strip(), tier=None, active=False, playwright_enabled=False,
+                selected_resume_ids=default_resume_ids(db),
+            )
+            db.add(new_co)
+            db.commit()
+            created_company_id = str(new_co.id)
+            from backend.analyzer.h1b_checker import fetch_h1b_for_company_id
+            background_tasks.add_task(fetch_h1b_for_company_id, str(new_co.id))
+    return created_application_id, created_company_id
+
+
 @router.patch("/{job_id}")
 async def update_job(job_id: str, updates: dict, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     # Must be async — launch_background() uses asyncio.create_task(), which needs a running
@@ -1278,35 +1349,7 @@ async def update_job(job_id: str, updates: dict, background_tasks: BackgroundTas
     created_company_id = None
 
     if updates.get("status") == "applied":
-        if job_link(job) and not job.has_cached_page:
-            from backend.api.routes_applications import _cache_job_page
-            background_tasks.add_task(_cache_job_page, str(job.id), job_link(job))
-
-        from backend.models.db import Application
-        from datetime import datetime, timezone
-        existing_app = db.query(Application).filter(Application.job_id == job.id).first()
-        if not existing_app:
-            app = Application(job_id=job.id, status="applied",
-                              status_transitions=[{"from": None, "to": "applied", "at": datetime.now(timezone.utc).isoformat(), "source": "ui"}])
-            db.add(app)
-            db.commit()
-            created_application_id = str(app.id)
-
-        if job.company and job.company.strip():
-            from backend.models.db import Company
-            from backend.accounts.settings import default_resume_ids
-            from backend.models.db import find_company_by_name
-            existing_co = find_company_by_name(db, job.company.strip())
-            if not existing_co:
-                new_co = Company(
-                    name=job.company.strip(), tier=None, active=False, playwright_enabled=False,
-                    selected_resume_ids=default_resume_ids(db),
-                )
-                db.add(new_co)
-                db.commit()
-                created_company_id = str(new_co.id)
-                from backend.analyzer.h1b_checker import fetch_h1b_for_company_id
-                background_tasks.add_task(fetch_h1b_for_company_id, str(new_co.id))
+        created_application_id, created_company_id = _record_applied(db, job, background_tasks, source="ui")
 
     # The same tailored copy as GET /jobs/{id} names; without it the reply said that a
     # job with a tailored copy had none.
