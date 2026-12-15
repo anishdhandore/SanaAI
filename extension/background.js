@@ -212,6 +212,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return;
   }
 
+  // --- Mark applied when a company's site confirms the application (content_applied.js) ---
+  if (msg.type === 'apply_arm' || msg.type === 'apply_is_armed' || msg.type === 'apply_confirmed') {
+    const tabId = sender.tab && sender.tab.id;
+    if (tabId === undefined) { sendResponse({ armed: false }); return; }
+    handleApplyMessage(msg, tabId, sender.url || '').then(sendResponse, (e) => sendResponse({ error: e.message }));
+    return true; // Async response
+  }
+
   // --- Application Autofill ---
 
   // Content script requests a generated answer for a focused application field
@@ -430,3 +438,60 @@ chrome.runtime.onConnect.addListener((port) => {
     });
   });
 });
+// ── Mark applied from a company's site ───────────────────────────────────────
+// A submit click arms the tab with the posting's links; the confirmation text that follows,
+// on that page or the next, sends them to POST /api/jobs/applied-from-page. The arm lives in
+// session storage (the worker sleeps between pages) and lapses after APPLY_ARM_MS.
+const APPLY_ARM_MS = 30 * 60 * 1000;
+const APPLY_MAX_URLS = 6;
+const armKey = (tabId) => `applyArm:${tabId}`;
+
+async function autoMarkOn() {
+  const { autoMarkApplied } = await chrome.storage.sync.get('autoMarkApplied');
+  return autoMarkApplied !== false;
+}
+
+async function currentArm(tabId) {
+  const key = armKey(tabId);
+  const arm = (await chrome.storage.session.get(key))[key];
+  return arm && Date.now() - arm.at < APPLY_ARM_MS ? arm : null;
+}
+
+const mergeUrls = (a, b) => [...new Set([...(a || []), ...(b || [])])].slice(0, APPLY_MAX_URLS);
+
+async function onDashboard(pageUrl) {
+  const { serverUrl = 'http://localhost' } = await chrome.storage.sync.get('serverUrl');
+  try { return new URL(pageUrl).host === new URL(serverUrl).host; } catch (_) { return false; }
+}
+
+async function handleApplyMessage(msg, tabId, pageUrl) {
+  if (!(await autoMarkOn()) || (await onDashboard(pageUrl))) return { armed: false };
+  const arm = await currentArm(tabId);
+  if (msg.type === 'apply_is_armed') return { armed: !!arm };
+
+  const urls = mergeUrls(arm && arm.urls, msg.urls);
+  const title = (arm && arm.title) || msg.title || '';
+  const company = (arm && arm.company) || msg.company || '';
+  if (msg.type === 'apply_arm') {
+    await chrome.storage.session.set({ [armKey(tabId)]: { urls, title, company, at: Date.now() } });
+    return { armed: true };
+  }
+
+  // apply_confirmed: only after a submit in this tab
+  if (!arm) return { matched: false };
+  await chrome.storage.session.remove(armKey(tabId));
+  const { serverUrl = 'http://localhost', apiKey = '' } = await chrome.storage.sync.get(['serverUrl', 'apiKey']);
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers['X-API-Key'] = apiKey;
+  await addAccountHeader(headers);
+  const resp = await fetch(`${serverUrl}/api/jobs/applied-from-page`, {
+    method: 'POST', headers, body: JSON.stringify({ urls, title, company }),
+  });
+  if (!resp.ok) {
+    await noteAccountGone(resp);
+    return { error: `Server error: ${resp.status}` };
+  }
+  return resp.json();
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => { chrome.storage.session.remove(armKey(tabId)); });

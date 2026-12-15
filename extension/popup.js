@@ -314,6 +314,8 @@ function render() {
   $('liToggle').dataset.on = String(state.li);
   $('afToggle').dataset.on = String(state.af);
   $('pvToggle').dataset.on = String(state.pv);
+  $('amToggle').dataset.on = String(state.am);
+  $('amInfoCard').classList.toggle('hide', !state.amInfo);
   $('liInfoCard').classList.toggle('hide', !state.liInfo);
   $('afInfoCard').classList.toggle('hide', !state.afInfo);
   $('pvInfoCard').classList.toggle('hide', !state.pvInfo);
@@ -411,10 +413,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadAccounts();   // fills the "Saves to" row (settings) when the server has 2+ accounts
 
   // storage-backed feature state
-  const st = await chrome.storage.sync.get(['linkedinCapture', 'autofillEnabled', 'autofillDefaultLength', 'structuredAutofillEnabled', 'structuredAutofillTrigger', 'theme', 'previewUnblock', 'autofillAskClaude', 'autofillTickAgreements']);
+  const st = await chrome.storage.sync.get(['linkedinCapture', 'autofillEnabled', 'autofillDefaultLength', 'structuredAutofillEnabled', 'structuredAutofillTrigger', 'theme', 'previewUnblock', 'autoMarkApplied', 'autofillAskClaude', 'autofillTickAgreements']);
   state.li = !!st.linkedinCapture;
   state.af = !!st.autofillEnabled;
   state.pv = st.previewUnblock !== false;   // on until switched off
+  state.am = st.autoMarkApplied !== false;  // on until switched off
   state.ac = st.autofillAskClaude !== false;   // on until switched off
   state.ag = !!st.autofillTickAgreements;       // off until switched on
   state.len = Number(st.autofillDefaultLength) > 0 ? Number(st.autofillDefaultLength) : 250;
@@ -479,6 +482,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // footer: posting preview (frame header rules live in background.js and follow this key)
   $('pvToggle').onclick = () => { state.pv = !state.pv; chrome.storage.sync.set({ previewUnblock: state.pv }); render(); };
   $('pvInfo').onclick = () => { state.pvInfo = !state.pvInfo; render(); };
+  $('amToggle').onclick = () => { state.am = !state.am; chrome.storage.sync.set({ autoMarkApplied: state.am }); render(); };
+  $('amInfo').onclick = () => { state.amInfo = !state.amInfo; render(); };
   // Fill ATS forms: Claude for the questions left blank, and ticking agreement statements
   $('acToggle').onclick = () => { state.ac = !state.ac; chrome.storage.sync.set({ autofillAskClaude: state.ac }); render(); };
   $('acInfo').onclick = () => { state.acInfo = !state.acInfo; render(); };
