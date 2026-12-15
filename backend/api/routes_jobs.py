@@ -121,6 +121,7 @@ def list_jobs(
     max_salary: Optional[int] = None,
     industry: Optional[str] = None,
     role: Optional[str] = None,
+    level: Optional[str] = None,
     sort_by: Optional[str] = Query("date", pattern="^(date|score|salary|company)$"),
     # ge=0: without a lower bound a negative limit reaches Postgres as LIMIT -5,
     # which is a DataError the id handler then reports as a 500 (R4-T1-07).
@@ -184,7 +185,7 @@ def list_jobs(
         q = q.filter(or_(named, Job.apply_ats.is_(None)) if "none" in vals else named)
     if needs_account is not None:
         q = q.filter(Job.needs_account.is_(needs_account))
-    for clause in (_industry_clause(db, industry), _role_clause(role)):
+    for clause in (_industry_clause(db, industry), _role_clause(role), _level_clause(level)):
         if clause is not None:
             q = q.filter(clause)
 
@@ -425,6 +426,16 @@ def _industry_clause(session, industry):
     return or_(*parts) if len(parts) > 1 else parts[0]
 
 
+def _level_clause(level):
+    """Seniority levels (comma list of intern/entry/mid/senior/lead/unknown) as a filter, or None.
+    `unknown` also takes rows not classified yet."""
+    vals = {v.strip() for v in (level or "").split(",") if v.strip()}
+    if not vals:
+        return None
+    picked = Job.seniority.in_(vals)
+    return or_(picked, Job.seniority.is_(None)) if "unknown" in vals else picked
+
+
 def _link_kind_clause(link_kind):
     """`direct`, `board`, `easy_apply` (comma list) as a filter, or None (scraper/_shared/link_kinds.py)."""
     vals = [v.strip() for v in (link_kind or "").split(",") if v.strip()]
@@ -435,9 +446,9 @@ def _apply_common_filters(q, status=None, company=None, source=None, h1b_verdict
                           min_score=None, saved=None, title_search=None, remote=None,
                           min_salary=None, max_salary=None, search_id=None,
                           location=None, arrangement=None, link_kind=None, open_state=None,
-                          industry=None, role=None):
+                          industry=None, role=None, level=None):
     """Apply shared filter logic for job list and filter-list endpoints."""
-    for clause in (_industry_clause(q.session, industry), _role_clause(role)):
+    for clause in (_industry_clause(q.session, industry), _role_clause(role), _level_clause(level)):
         if clause is not None:
             q = q.filter(clause)
     clause = _link_kind_clause(link_kind)
@@ -648,6 +659,7 @@ def job_facets(
     search_id: Optional[str] = None,
     industry: Optional[str] = None,
     role: Optional[str] = None,
+    level: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
     """Every filter menu's options and counts in one answer, so the feed's menus
@@ -674,7 +686,7 @@ def job_facets(
     base = dict(status=status, company=expanded, source=source, h1b_verdict=h1b_verdict,
                 min_score=min_score, saved=saved, title_search=title_search, remote=remote, location=location, arrangement=arrangement, link_kind=link_kind, open_state=open_state,
                 min_salary=min_salary, max_salary=max_salary, search_id=search_id,
-                industry=industry, role=role)
+                industry=industry, role=role, level=level)
 
     def _counts(col, drop):
         """(value, count) rows for one column with that column's own filter lifted."""
@@ -862,9 +874,20 @@ def job_facets(
         roles.append({"name": key, "label": label,
                       "count": int(q.filter(_role_clause(key)).scalar() or 0)})
 
+    # seniority levels — counted with the level filter lifted, in ladder order
+    from backend.analyzer.job_level import LEVELS, LEVEL_LABELS, UNKNOWN
+    lvl_kw = dict(base)
+    lvl_kw["level"] = None
+    lvl_rows = dict(_apply_common_filters(
+        db.query(func.coalesce(Job.seniority, UNKNOWN), func.count(Job.id)), **lvl_kw)
+        .group_by(func.coalesce(Job.seniority, UNKNOWN)).all())
+    levels = [{"name": key, "label": LEVEL_LABELS[key], "count": int(lvl_rows.get(key, 0))}
+              for key in (*LEVELS, UNKNOWN)]
+
     return {
         "industries": industries,
         "roles": roles,
+        "levels": levels,
         "companies": companies,
         "sources": sources,
         "h1b_verdicts": verdicts,

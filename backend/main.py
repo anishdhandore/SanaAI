@@ -72,6 +72,21 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
+    # Job seniority for rows written before the column existed: in the background, so a
+    # large table never holds up startup (models/db.py backfill_job_seniority).
+    import threading
+
+    def _backfill_seniority():
+        try:
+            from backend.models.db import backfill_job_seniority
+            n = backfill_job_seniority()
+            if n:
+                logger.info(f"Job seniority set on {n} jobs")
+        except Exception:
+            logger.exception("Job seniority backfill failed")
+
+    threading.Thread(target=_backfill_seniority, name="seniority-backfill", daemon=True).start()
+
     # Clean up stale job runs from previous process (every account's: system code)
     from backend.accounts.context import unscoped
     with unscoped():
