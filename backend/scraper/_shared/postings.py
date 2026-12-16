@@ -313,6 +313,7 @@ _SITE_PATHS = {
     "jobs.uber.com": re.compile(r"^/(?:[a-z]{2}(?:-[a-z]{2})?/)?jobs/(\d+)"),
     "coinbase.com": re.compile(r"/careers/positions/(\d+)"),
     "joinbytedance.com": re.compile(r"^/search/(\d{10,})"),
+    "lifeattiktok.com": re.compile(r"^/search/(\d{10,})"),
     "revolut.com": re.compile(r"^/careers/position/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"),
     "capgemini.com": re.compile(r"^/jobs/(\d+)-"),
     "ibegin.tcsapps.com": re.compile(r"^/candidate/jobs/(\w+)"),
