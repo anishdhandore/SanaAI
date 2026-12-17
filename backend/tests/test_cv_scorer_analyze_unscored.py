@@ -258,3 +258,50 @@ async def test_no_alert_from_the_saved_job_pass(scorer_ready_db, monkeypatch):
     from datetime import datetime, timezone
     job = _alert_job(3, datetime.now(timezone.utc), status="saved", saved=True)
     assert await _score_with_alerts(scorer_ready_db, monkeypatch, [job], status="saved") == []
+
+
+@pytest.mark.asyncio
+async def test_analyze_unscored_new_skips_jobs_found_before_auto_score_since(scorer_ready_db, monkeypatch):
+    """With auto_score_since set, the new-job sweep leaves jobs discovered before it unscored."""
+    from datetime import datetime, timedelta, timezone
+    from backend.models.db import Company, Job, Setting
+
+    db = scorer_ready_db["db"]
+    cutoff = datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc)
+    db.add(Setting(key="auto_score_since", value=cutoff.isoformat()))
+    db.add(Company(name="CutoffCo", scrape_urls=[], auto_scoring_depth="light"))
+    db.commit()
+
+    filler = "Senior product manager position. " + ("Detail. " * 10)
+    db.add(Job(external_id="old", content_hash="hold", company="CutoffCo", title="PM",
+               url="https://x.com/old", status="new", description="OLD_JOB " + filler,
+               cv_scores=sa_null(), discovered_at=cutoff - timedelta(days=1)))
+    db.add(Job(external_id="fresh", content_hash="hfresh", company="CutoffCo", title="PM",
+               url="https://x.com/fresh", status="new", description="FRESH_JOB " + filler,
+               cv_scores=sa_null(), discovered_at=cutoff + timedelta(hours=1)))
+    db.commit()
+
+    seen = []
+
+    async def fake_call_llm(prompt, system, max_tokens, cached_prefix=None, **kwargs):
+        seen.extend(m for m in ("OLD_JOB", "FRESH_JOB") if m in prompt)
+        return {"text": '{"scores":{"Default":75},"best_cv":"Default"}',
+                "usage": {"input_tokens": 1, "output_tokens": 1,
+                          "cache_read_tokens": 0, "cache_write_tokens": 0}}
+
+    monkeypatch.setattr("backend.analyzer.cv_scorer.call_llm", fake_call_llm)
+    monkeypatch.setattr("backend.analyzer.cv_scorer.log_llm_call", lambda **kw: None)
+
+    from backend.analyzer.cv_scorer import analyze_unscored_jobs
+    await analyze_unscored_jobs(status="new")
+
+    assert seen == ["FRESH_JOB"]
+
+
+def test_parse_auto_score_since_ignores_blank_and_junk():
+    from backend.analyzer.cv_scorer import _parse_auto_score_since
+    assert _parse_auto_score_since("") is None
+    assert _parse_auto_score_since(None) is None
+    assert _parse_auto_score_since("not a date") is None
+    parsed = _parse_auto_score_since("2026-12-16T12:00:00+00:00")
+    assert parsed is not None and parsed.tzinfo is not None
