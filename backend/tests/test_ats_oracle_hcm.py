@@ -41,6 +41,13 @@ def test_oracle_hcm_host_maps_custom_domain():
         assert host == _ORACLE_HCM_HOSTS["careers.oracle.com"]
 
 
+def test_dell_careers_site_is_oracle_hcm_on_its_own_host():
+    from backend.scraper.ats.oracle_hcm import _oracle_hcm_host, is_oracle_hcm
+    url = "https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs"
+    assert is_oracle_hcm(url)
+    assert _oracle_hcm_host(url) == "enterpriseplatform.dell.com"
+
+
 def test_oracle_hcm_host_returns_none_for_non_oracle():
     from backend.scraper.ats.oracle_hcm import _oracle_hcm_host
     assert _oracle_hcm_host("https://boards.greenhouse.io/acme") is None

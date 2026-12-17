@@ -14,6 +14,8 @@ logger = logging.getLogger("jobnavigator.scraper.ats.oracle_hcm")
 # Map custom career domains to their Oracle HCM API backend
 _ORACLE_HCM_HOSTS = {
     "careers.oracle.com": "eeho.fa.us2.oraclecloud.com",
+    # Dell serves Candidate Experience and its REST API from its own host.
+    "enterpriseplatform.dell.com": "enterpriseplatform.dell.com",
 }
 
 

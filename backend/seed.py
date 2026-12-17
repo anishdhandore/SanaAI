@@ -246,6 +246,7 @@ DEFAULT_SETTINGS = {
     "tailor_auto_quick_score": ("light", "After tailoring finishes, auto-launch a score chain. Values: 'off' | 'light' | 'full'. Default 'light'. Legacy 'true'='light', 'false'='off'."),
     "prompt_caching_enabled": ("true", "Use Anthropic prompt caching on resume scoring (claude_api only; ~50% cheaper input tokens on same-batch calls). Set false to disable as a rollback lever."),
     "scoring_default_depth": ("light", "Default scoring depth: light or full"),
+    "auto_score_since": ("", "Auto-scoring of new jobs skips jobs found before this ISO timestamp (blank = no cutoff), so switching it on does not sweep the old backlog"),
     # Dashboard-only switch: the Jobs pane reads it, nothing on the backend does.
     # The zoom LEVEL itself is per-browser (localStorage), never a setting.
     "feed_zoom_floater": ("true", "Show the + / - zoom control on postings in the Jobs pane"),

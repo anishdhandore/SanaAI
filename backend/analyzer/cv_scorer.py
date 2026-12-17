@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import time
+from datetime import datetime, timezone
 from backend.analyzer.llm_client import call_llm, llm_feature
 from backend.analyzer.llm_logger import log_llm_call
 from backend.analyzer.model_json import UNPARSEABLE_MESSAGE, parse_model_json
@@ -593,6 +594,19 @@ def claimed_jobs() -> frozenset:
     return frozenset(_sweep_claims)
 
 
+def _parse_auto_score_since(raw: str | None) -> datetime | None:
+    """The `auto_score_since` setting as an aware datetime; blank or junk means no cutoff."""
+    value = (raw or "").strip()
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        logger.warning("auto_score_since is not an ISO timestamp, ignoring it: %r", value)
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 async def analyze_unscored_jobs(status: str = "saved"):
     """Score all unscored jobs against uploaded CVs in batches of 20; status='saved' scores saved jobs, status='new' scores new jobs from auto_scoring_depth != 'off' entities only.
 
@@ -676,6 +690,12 @@ async def _analyze_unscored_jobs(status: str, attempted: set):
                 return
 
             auto_score_filter = or_(*conditions)
+
+            # Turning auto-scoring on must not sweep the whole unscored backlog:
+            # jobs found before `auto_score_since` stay unscored (score them by hand).
+            since = _parse_auto_score_since(get_setting(db, "auto_score_since", ""))
+            if since is not None:
+                auto_score_filter = auto_score_filter & (Job.discovered_at >= since)
 
         # Per-run constants -- hoisted out of the per-job loop (were re-queried per job)
         default_depth = get_setting(db, "scoring_default_depth") or "light"
