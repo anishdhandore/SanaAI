@@ -25,7 +25,17 @@ from backend.accounts.settings import get_setting as _get_setting
 
 logger = logging.getLogger("jobnavigator.scheduler")
 
-scheduler = AsyncIOScheduler()
+# While the host sleeps (a laptop running Docker), every run time passes unseen. With
+# APScheduler's default 1s grace those runs were skipped, so a scrape could wait hours
+# after wake. No grace limit plus coalesce: the missed runs fire once, right on wake.
+SCHEDULER_JOB_DEFAULTS = {"misfire_grace_time": None, "coalesce": True}
+
+
+def make_scheduler() -> AsyncIOScheduler:
+    return AsyncIOScheduler(job_defaults=SCHEDULER_JOB_DEFAULTS)
+
+
+scheduler = make_scheduler()
 
 
 def scheduler_disabled() -> bool:

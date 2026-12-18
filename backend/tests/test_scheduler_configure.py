@@ -266,3 +266,33 @@ def test_unparseable_cron_does_not_break_the_other_jobs(test_db, monkeypatch, ca
     assert "db_backup" not in job_ids
     assert "daily_digest" in job_ids
     assert "scrape_all" in job_ids
+
+
+@pytest.mark.asyncio
+async def test_scheduled_jobs_run_once_after_a_missed_time(test_db, monkeypatch):
+    """A run missed while the machine slept fires once on wake instead of being skipped."""
+    from backend.models.db import Setting
+    from sqlalchemy.orm import sessionmaker
+    TestSession = sessionmaker(bind=test_db.get_bind())
+
+    s = TestSession()
+    s.add(Setting(key="scrape_interval_minutes", value="180"))
+    s.add(Setting(key="email_check_interval_minutes", value="30"))
+    s.commit()
+    s.close()
+
+    import backend.scheduler as sched_mod
+    monkeypatch.setattr(sched_mod, "SessionLocal", TestSession)
+    fresh = sched_mod.make_scheduler()
+    monkeypatch.setattr(sched_mod, "scheduler", fresh)
+
+    sched_mod.configure_scheduler()
+    # Job defaults are applied when the scheduler starts; paused, so nothing runs.
+    fresh.start(paused=True)
+    try:
+        jobs = {j.id: j for j in fresh.get_jobs()}
+    finally:
+        fresh.shutdown(wait=False)
+    for job_id in ("scrape_all", "email_check"):
+        assert jobs[job_id].misfire_grace_time is None, job_id
+        assert jobs[job_id].coalesce is True, job_id
